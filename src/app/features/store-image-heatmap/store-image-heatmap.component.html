@@ -1,0 +1,647 @@
+
+<div class="heatmap-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-heading">
+      <div class="breadcrumb">
+        <span>PRECIZION AI</span>
+        <i class="pi pi-angle-right"></i>
+        <span>Inspection</span>
+        <i class="pi pi-angle-right"></i>
+        <span>Image Heatmap</span>
+      </div>
+
+      <h1>Inspection Evidence Store</h1>
+      <p>
+        Review inspection images, visualize AI attention heatmaps,
+        and investigate detected defects.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        pButton
+        type="button"
+        label="Refresh"
+        icon="pi pi-refresh"
+        class="p-button-outlined"
+        (click)="loadInspections()"
+        [loading]="loading">
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon total-icon">
+        <i class="pi pi-images"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Total Inspections</span>
+        <h2>{{ totalRecords }}</h2>
+        <span class="stat-caption">Matching inspection records</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon rejected-icon">
+        <i class="pi pi-exclamation-triangle"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Rejected</span>
+        <h2>{{ rejectedCount }}</h2>
+        <span class="stat-caption">NG inspection records</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon accepted-icon">
+        <i class="pi pi-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Accepted</span>
+        <h2>{{ acceptedCount }}</h2>
+        <span class="stat-caption">OK inspection records</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon review-icon">
+        <i class="pi pi-eye"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Pending Review</span>
+        <h2>{{ pendingReviewCount }}</h2>
+        <span class="stat-caption">Rejected records not reviewed</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <p-card styleClass="filter-card">
+    <ng-template pTemplate="content">
+      <div class="section-heading">
+        <div>
+          <h3>Inspection History</h3>
+          <p>Search and filter stored inspection evidence.</p>
+        </div>
+        <span class="record-count">
+          {{ totalRecords }} records
+        </span>
+      </div>
+
+      <div class="filters-grid">
+        <div class="filter-field search-field">
+          <label for="search">Search</label>
+          <span class="p-input-icon-left full-width">
+            <i class="pi pi-search"></i>
+            <input
+              id="search"
+              pInputText
+              type="text"
+              [(ngModel)]="filters.search"
+              placeholder="Serial number, defect, reason..."
+              class="full-width"
+              (keyup.enter)="applyFilters()" />
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="lineId">Production Line</label>
+          <input
+            id="lineId"
+            pInputText
+            [(ngModel)]="filters.line_id"
+            placeholder="e.g. LINE_A"
+            class="full-width" />
+        </div>
+
+        <div class="filter-field">
+          <label for="stationId">Station</label>
+          <input
+            id="stationId"
+            pInputText
+            [(ngModel)]="filters.station_id"
+            placeholder="Station ID"
+            class="full-width" />
+        </div>
+
+        <div class="filter-field">
+          <label for="result">Verdict</label>
+          <p-dropdown
+            inputId="result"
+            [options]="resultOptions"
+            [(ngModel)]="filters.result"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="All verdicts"
+            [showClear]="true"
+            styleClass="full-width">
+          </p-dropdown>
+        </div>
+
+        <div class="filter-field">
+          <label for="defectClass">Defect Class</label>
+          <input
+            id="defectClass"
+            pInputText
+            [(ngModel)]="filters.defect_class"
+            placeholder="e.g. scratch"
+            class="full-width" />
+        </div>
+
+        <div class="filter-field">
+          <label for="sku">SKU</label>
+          <input
+            id="sku"
+            pInputText
+            [(ngModel)]="filters.sku"
+            placeholder="Product SKU"
+            class="full-width" />
+        </div>
+
+        <div class="filter-field">
+          <label for="dateFrom">Captured From</label>
+          <p-calendar
+            inputId="dateFrom"
+            [(ngModel)]="filters.dateFrom"
+            dateFormat="yy-mm-dd"
+            [showIcon]="true"
+            [showButtonBar]="true"
+            placeholder="Start date"
+            styleClass="full-width">
+          </p-calendar>
+        </div>
+
+        <div class="filter-field">
+          <label for="dateTo">Captured To</label>
+          <p-calendar
+            inputId="dateTo"
+            [(ngModel)]="filters.dateTo"
+            dateFormat="yy-mm-dd"
+            [showIcon]="true"
+            [showButtonBar]="true"
+            placeholder="End date"
+            styleClass="full-width">
+          </p-calendar>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button
+          pButton
+          type="button"
+          label="Apply Filters"
+          icon="pi pi-filter"
+          (click)="applyFilters()"
+          [loading]="loading">
+        </button>
+
+        <button
+          pButton
+          type="button"
+          label="Clear"
+          icon="pi pi-times"
+          class="p-button-text p-button-secondary"
+          (click)="clearFilters()">
+        </button>
+      </div>
+    </ng-template>
+  </p-card>
+
+  <!-- Inspection Table -->
+  <p-card styleClass="table-card">
+    <ng-template pTemplate="content">
+      <p-table
+        [value]="records"
+        [loading]="loading"
+        [lazy]="true"
+        (onLazyLoad)="onPageChange($event)"
+        [paginator]="true"
+        [rows]="pageSize"
+        [first]="pageOffset"
+        [totalRecords]="totalRecords"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Showing {first} to {last} of {totalRecords} records"
+        dataKey="record_id"
+        responsiveLayout="scroll"
+        styleClass="p-datatable-sm p-datatable-gridlines">
+
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Evidence</th>
+            <th>Inspection ID</th>
+            <th>Captured At</th>
+            <th>Line / Station</th>
+            <th>SKU / Serial</th>
+            <th>Defect</th>
+            <th>Confidence</th>
+            <th>Verdict</th>
+            <th>Review</th>
+            <th>Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-record>
+          <tr>
+            <td>
+              <div class="thumbnail-cell">
+                <img
+                  *ngIf="record.artifacts?.thumbnail"
+                  [src]="getArtifactUrl(record, 'thumbnail')"
+                  alt="Inspection thumbnail"
+                  loading="lazy"
+                  (click)="openRecord(record)" />
+
+                <div
+                  *ngIf="!record.artifacts?.thumbnail"
+                  class="thumbnail-placeholder">
+                  <i class="pi pi-image"></i>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span class="record-id">
+                {{ record.record_id }}
+              </span>
+            </td>
+
+            <td>
+              <span class="date-value">
+                {{ record.captured_at | date:'dd MMM yyyy' }}
+              </span>
+              <small class="muted-text">
+                {{ record.captured_at | date:'HH:mm:ss' }}
+              </small>
+            </td>
+
+            <td>
+              <strong>{{ record.line_id || 'Unknown' }}</strong>
+              <small class="muted-text">
+                {{ record.station_id || 'Unknown station' }}
+              </small>
+            </td>
+
+            <td>
+              <strong>{{ record.sku || '—' }}</strong>
+              <small class="muted-text">
+                {{ record.serial_number || 'No serial' }}
+              </small>
+            </td>
+
+            <td>
+              <span class="defect-name">
+                {{ record.primary_defect_class || '—' }}
+              </span>
+              <small class="muted-text">
+                {{ record.reject_reason_code || '' }}
+              </small>
+            </td>
+
+            <td>
+              <span
+                *ngIf="record.confidence !== null && record.confidence !== undefined"
+                class="confidence-value">
+                {{ record.confidence | percent:'1.0-1' }}
+              </span>
+              <span
+                *ngIf="record.confidence === null || record.confidence === undefined"
+                class="muted-text">
+                —
+              </span>
+            </td>
+
+            <td>
+              <p-tag
+                [value]="record.result"
+                [severity]="getResultSeverity(record.result)">
+              </p-tag>
+            </td>
+
+            <td>
+              <p-tag
+                [value]="record.review_verdict || 'Pending'"
+                [severity]="record.review_verdict ? 'success' : 'warning'">
+              </p-tag>
+            </td>
+
+            <td>
+              <div class="table-actions">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-eye"
+                  class="p-button-rounded p-button-text"
+                  pTooltip="View evidence"
+                  tooltipPosition="top"
+                  (click)="openRecord(record)">
+                </button>
+
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-images"
+                  class="p-button-rounded p-button-text p-button-secondary"
+                  pTooltip="View image artifacts"
+                  tooltipPosition="top"
+                  (click)="openRecord(record, 'heatmap')">
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="10">
+              <div class="empty-state">
+                <i class="pi pi-inbox"></i>
+                <h3>No inspection records found</h3>
+                <p>Try changing your filters or refresh the inspection history.</p>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </ng-template>
+  </p-card>
+
+  <!-- Evidence Detail Dialog -->
+  <p-dialog
+    [(visible)]="detailDialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [maximizable]="true"
+    [style]="{ width: 'min(1200px, 96vw)' }"
+    styleClass="evidence-dialog"
+    (onHide)="closeRecord()">
+
+    <ng-template pTemplate="header">
+      <div class="dialog-heading" *ngIf="selectedRecord">
+        <div>
+          <h2>Inspection Evidence</h2>
+          <span>{{ selectedRecord.record_id }}</span>
+        </div>
+        <p-tag
+          [value]="selectedRecord.result"
+          [severity]="getResultSeverity(selectedRecord.result)">
+        </p-tag>
+      </div>
+    </ng-template>
+
+    <ng-container *ngIf="selectedRecord">
+      <!-- Artifact Tabs -->
+      <div class="artifact-tabs">
+        <button
+          *ngFor="let artifact of artifactOptions"
+          type="button"
+          class="artifact-tab"
+          [class.active]="activeArtifact === artifact.value"
+          [disabled]="!hasArtifact(selectedRecord, artifact.value)"
+          (click)="setActiveArtifact(artifact.value)">
+          <i [class]="artifact.icon"></i>
+          {{ artifact.label }}
+        </button>
+      </div>
+
+      <!-- Selected Artifact Image -->
+      <div class="evidence-image-container">
+        <div
+          *ngIf="hasArtifact(selectedRecord, activeArtifact)"
+          class="evidence-image-wrap">
+          <img
+            [src]="getArtifactUrl(selectedRecord, activeArtifact)"
+            [alt]="activeArtifact + ' evidence'"
+            class="evidence-image" />
+        </div>
+
+        <div
+          *ngIf="!hasArtifact(selectedRecord, activeArtifact)"
+          class="empty-artifact">
+          <i class="pi pi-image"></i>
+          <h3>Artifact unavailable</h3>
+          <p>This image artifact was not included in the stored record.</p>
+        </div>
+      </div>
+
+      <!-- Inspection Metadata -->
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span>Primary Defect</span>
+          <strong>{{ selectedRecord.primary_defect_class || 'None' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Confidence</span>
+          <strong>
+            {{
+              selectedRecord.confidence !== null &&
+              selectedRecord.confidence !== undefined
+                ? (selectedRecord.confidence | percent:'1.0-1')
+                : '—'
+            }}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Severity</span>
+          <strong>{{ selectedRecord.severity || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Localization</span>
+          <strong>{{ selectedRecord.localization || 'none' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Production Line</span>
+          <strong>{{ selectedRecord.context?.line_id || selectedRecord['line_id'] || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Camera</span>
+          <strong>{{ selectedRecord.context?.camera_id || selectedRecord['camera_id'] || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Machine</span>
+          <strong>{{ selectedRecord.context?.machine_id || selectedRecord['machine_id'] || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Batch</span>
+          <strong>{{ selectedRecord.context?.batch || selectedRecord['batch'] || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Model</span>
+          <strong>{{ selectedRecord.model?.model_id || selectedRecord['model_id'] || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Model Version</span>
+          <strong>{{ selectedRecord.model?.model_version || selectedRecord['model_version'] || '—' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Inference Time</span>
+          <strong>
+            {{
+              selectedRecord.model?.inference_ms !== null &&
+              selectedRecord.model?.inference_ms !== undefined
+                ? (selectedRecord.model.inference_ms + ' ms')
+                : '—'
+            }}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <span>Image Dimensions</span>
+          <strong>
+            {{
+              selectedRecord.image_width && selectedRecord.image_height
+                ? selectedRecord.image_width + ' × ' + selectedRecord.image_height
+                : '—'
+            }}
+          </strong>
+        </div>
+      </div>
+
+      <!-- Reject Reason -->
+      <div class="reason-panel" *ngIf="selectedRecord.reject_reason">
+        <div class="reason-icon">
+          <i class="pi pi-exclamation-circle"></i>
+        </div>
+        <div>
+          <h4>Inspection Reason</h4>
+          <p>{{ selectedRecord.reject_reason }}</p>
+          <small *ngIf="selectedRecord.reject_reason_code">
+            Code: {{ selectedRecord.reject_reason_code }}
+          </small>
+        </div>
+      </div>
+
+      <!-- Heat Field Metrics -->
+      <div class="heat-field-panel" *ngIf="selectedRecord.heat_field">
+        <h3>Heat Field Metrics</h3>
+        <div class="heat-metrics-grid">
+          <div>
+            <span>Peak Intensity</span>
+            <strong>
+              {{ selectedRecord.heat_field.peak_intensity | number:'1.3-3' }}
+            </strong>
+          </div>
+          <div>
+            <span>Mean Intensity</span>
+            <strong>
+              {{ selectedRecord.heat_field.mean_intensity | number:'1.3-3' }}
+            </strong>
+          </div>
+          <div>
+            <span>Hot Area</span>
+            <strong>
+              {{ selectedRecord.heat_field.hot_area_fraction | percent:'1.1-2' }}
+            </strong>
+          </div>
+          <div>
+            <span>Peak Position</span>
+            <strong>
+              {{
+                selectedRecord.heat_field.peak_x_fraction !== null &&
+                selectedRecord.heat_field.peak_x_fraction !== undefined
+                  ? (selectedRecord.heat_field.peak_x_fraction | percent:'1.0-1')
+                  : '—'
+              }},
+              {{
+                selectedRecord.heat_field.peak_y_fraction !== null &&
+                selectedRecord.heat_field.peak_y_fraction !== undefined
+                  ? (selectedRecord.heat_field.peak_y_fraction | percent:'1.0-1')
+                  : '—'
+              }}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Human Review -->
+      <div class="review-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Human Review</h3>
+            <p>Record an operator's assessment of this inspection.</p>
+          </div>
+          <p-tag
+            [value]="selectedRecord.review?.verdict || selectedRecord['review_verdict'] || 'Pending'"
+            [severity]="(selectedRecord.review?.verdict || selectedRecord['review_verdict']) ? 'success' : 'warning'">
+          </p-tag>
+        </div>
+
+        <div class="review-form">
+          <div class="filter-field">
+            <label for="reviewer">Reviewer ID *</label>
+            <input
+              id="reviewer"
+              pInputText
+              [(ngModel)]="reviewForm.reviewer"
+              placeholder="Your application user ID"
+              class="full-width" />
+          </div>
+
+          <div class="filter-field">
+            <label for="reviewVerdict">Review Verdict *</label>
+            <p-dropdown
+              inputId="reviewVerdict"
+              [options]="reviewOptions"
+              [(ngModel)]="reviewForm.verdict"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select verdict"
+              styleClass="full-width">
+            </p-dropdown>
+          </div>
+
+          <div class="filter-field">
+            <label for="correctedClass">Corrected Defect Class</label>
+            <input
+              id="correctedClass"
+              pInputText
+              [(ngModel)]="reviewForm.corrected_defect_class"
+              placeholder="Optional correction"
+              class="full-width" />
+          </div>
+
+          <div class="filter-field review-comment">
+            <label for="reviewComment">Comment</label>
+            <textarea
+              id="reviewComment"
+              pInputTextarea
+              [(ngModel)]="reviewForm.comment"
+              rows="3"
+              placeholder="Add review notes..."
+              class="full-width">
+            </textarea>
+          </div>
+        </div>
+
+        <div class="review-actions">
+          <button
+            pButton
+            type="button"
+            label="Submit Review"
+            icon="pi pi-check"
+            [loading]="reviewSubmitting"
+            [disabled]="!reviewForm.reviewer.trim() || !reviewForm.verdict || reviewSubmitting"
+            (click)="submitReview()">
+          </button>
+        </div>
+      </div>
+    </ng-container>
+  </p-dialog>
+
+  <!-- Notifications -->
+  <p-toast></p-toast>
+</div>

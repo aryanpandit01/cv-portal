@@ -1,0 +1,347 @@
+<p-toast></p-toast>
+
+<div class="login-page">
+  <!-- =====================================================
+       LEFT : LOGIN
+  ====================================================== -->
+  <section class="login-section">
+    <div class="login-wrapper">
+      <!-- Brand -->
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="assets/images/acxiom-logo.png" alt="Acxiom Technologies" />
+        </div>
+
+        <div class="product-name">
+          <span class="brand-line"></span>
+          <span>VISION INSPECT AI</span>
+        </div>
+      </div>
+
+      <!-- Heading -->
+      <div class="login-heading">
+        <h1>Welcome back</h1>
+
+        <p>Sign in to your computer vision inspection platform.</p>
+      </div>
+
+      <!-- Login Form -->
+      <form
+        [formGroup]="loginForm"
+        (ngSubmit)="onLogin()"
+        class="login-form"
+        novalidate
+      >
+        <!-- Username -->
+        <div class="form-field">
+          <label for="username"> Username </label>
+
+          <span class="p-input-icon-left input-container">
+            <i class="pi pi-user"></i>
+
+            <input
+              id="username"
+              type="text"
+              pInputText
+              formControlName="email"
+              placeholder="Enter your username"
+              autocomplete="username"
+              class="login-input"
+              [class.p-invalid]="
+                emailControl!.invalid && (emailControl!.touched || submitted)
+              "
+            />
+          </span>
+
+          <small
+            class="error-message"
+            *ngIf="
+              emailControl?.invalid && (emailControl!.touched || submitted)
+            "
+          >
+            <span *ngIf="emailControl!.errors?.['required']">
+              Username is required.
+            </span>
+
+            <span *ngIf="emailControl!.errors?.['email']">
+              Please enter a valid username.
+            </span>
+          </small>
+        </div>
+
+        <!-- Password -->
+        <div class="form-field">
+          <label for="password">Password</label>
+
+          <p-password
+            inputId="password"
+            formControlName="password"
+            placeholder="Enter your password"
+            styleClass="password-control"
+            inputStyleClass="password-input"
+          ></p-password>
+
+          <small
+            class="error-message"
+            *ngIf="
+              passwordControl!.invalid &&
+              (passwordControl!.touched || submitted)
+            "
+          >
+            Password is required.
+          </small>
+        </div>
+
+        <!-- Login Button -->
+        <p-button
+          type="submit"
+          label="Sign in"
+          icon="pi pi-sign-in"
+          [loading]="isLoading"
+          [disabled]="isLoading"
+          styleClass="login-btn"
+        >
+        </p-button>
+      </form>
+
+      <!-- Footer -->
+      <div class="login-footer">
+        <span> Secure Computer Vision Platform </span>
+
+        <span class="footer-dot"></span>
+
+        <span> © 2026 Acxiom Technologies </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       RIGHT : COMPUTER VISION ANIMATION
+  ====================================================== -->
+  <section class="vision-section">
+    <!-- Background grid -->
+    <div class="vision-grid"></div>
+
+    <!-- Header -->
+    <div class="vision-header">
+      <div class="live-status">
+        <span class="live-indicator"></span>
+
+        <span>LIVE VISION SYSTEM</span>
+      </div>
+
+      <div class="camera-id">CAM-01</div>
+    </div>
+
+    <!-- Main Vision Scene -->
+    <div class="vision-stage">
+      <!-- =================================================
+           INDUSTRIAL CAMERA
+      ================================================== -->
+
+      <div class="camera">
+        <div class="camera-body">
+          <div class="camera-brand">VISION</div>
+
+          <div class="camera-lens">
+            <div class="lens-glow"></div>
+          </div>
+
+          <div class="camera-led"></div>
+        </div>
+
+        <div class="camera-arm"></div>
+      </div>
+
+      <!-- Camera scanning cone -->
+      <div class="scan-cone"></div>
+
+      <!-- =================================================
+           CONVEYOR
+      ================================================== -->
+
+      <div class="conveyor-wrapper">
+        <div class="conveyor">
+          <!-- Belt -->
+          <div class="belt">
+            <div class="belt-pattern"></div>
+          </div>
+
+          <!-- Rollers -->
+          <div class="rollers">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+
+          <!-- =================================================
+               PRODUCT 1 : BOTTLE
+          ================================================== -->
+
+          <div class="product product-bottle bottle-one">
+            <div class="bottle-cap"></div>
+
+            <div class="bottle-neck"></div>
+
+            <div class="bottle-body">
+              <div class="bottle-label">
+                <strong>AI</strong>
+                <small>VISION</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- =================================================
+               PRODUCT 2 : CAN
+          ================================================== -->
+
+          <div class="product product-can can-one">
+            <div class="can-top"></div>
+
+            <div class="can-body">
+              <span>CV</span>
+            </div>
+          </div>
+
+          <!-- =================================================
+               PRODUCT 3 : BOX
+          ================================================== -->
+
+          <div class="product product-box box-one">
+            <div class="box-top"></div>
+
+            <div class="box-front">
+              <strong>PACK</strong>
+
+              <small>QUALITY</small>
+            </div>
+          </div>
+
+          <!-- =================================================
+               PRODUCT 4 : BOTTLE
+          ================================================== -->
+
+          <div class="product product-bottle bottle-two">
+            <div class="bottle-cap"></div>
+
+            <div class="bottle-neck"></div>
+
+            <div class="bottle-body">
+              <div class="bottle-label">
+                <strong>AI</strong>
+                <small>DRINK</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================
+           SCANNING AREA
+      ================================================== -->
+
+      <div class="inspection-zone">
+        <div class="zone-top"></div>
+        <div class="zone-bottom"></div>
+
+        <!-- Animated scan line -->
+        <div class="scan-line"></div>
+
+        <!-- Bottle detection -->
+        <div class="detection-box detection-bottle">
+          <span class="detection-title"> BOTTLE </span>
+
+          <span class="confidence"> 98.7% </span>
+        </div>
+
+        <!-- Defect detection -->
+        <div class="detection-box detection-defect">
+          <span class="detection-title"> CAP DEFECT </span>
+
+          <span class="confidence"> 91.4% </span>
+        </div>
+
+        <!-- Package detection -->
+        <div class="detection-box detection-package">
+          <span class="detection-title"> PACKAGE </span>
+
+          <span class="confidence"> 99.1% </span>
+        </div>
+      </div>
+
+      <!-- =================================================
+           FLOATING AI RESULT CARDS
+      ================================================== -->
+
+      <div class="result-card result-products">
+        <div class="result-icon green">
+          <i class="pi pi-box"></i>
+        </div>
+
+        <div>
+          <strong>24</strong>
+          <span>Products scanned</span>
+        </div>
+      </div>
+
+      <div class="result-card result-defects">
+        <div class="result-icon red">
+          <i class="pi pi-exclamation-triangle"></i>
+        </div>
+
+        <div>
+          <strong>02</strong>
+          <span>Defects detected</span>
+        </div>
+      </div>
+
+      <div class="result-card result-speed">
+        <div class="result-icon teal">
+          <i class="pi pi-bolt"></i>
+        </div>
+
+        <div>
+          <strong>30 FPS</strong>
+          <span>Inspection speed</span>
+        </div>
+      </div>
+
+      <!-- =================================================
+           AI STATUS
+      ================================================== -->
+
+      <div class="ai-status">
+        <div class="ai-status-left">
+          <span class="ai-pulse"></span>
+
+          <div>
+            <strong>AI INSPECTION ACTIVE</strong>
+
+            <small> Real-time object detection </small>
+          </div>
+        </div>
+
+        <div class="accuracy">98.4%</div>
+      </div>
+    </div>
+
+    <!-- =================================================
+         RIGHT SIDE TEXT
+    ================================================== -->
+
+    <div class="vision-copy">
+      <h2>
+        See every product.
+        <span>Detect every defect.</span>
+      </h2>
+
+      <p>
+        Intelligent computer vision inspection for bottles, beverages, packaging
+        and industrial products.
+      </p>
+    </div>
+  </section>
+</div>

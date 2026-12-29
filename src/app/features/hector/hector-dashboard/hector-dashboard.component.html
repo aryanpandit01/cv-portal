@@ -1,0 +1,508 @@
+<div class="hector-dashboard-page">
+  <div class="page-header">
+    <div class="header-left">
+      <div class="header-icon">
+        <i class="pi pi-chart-bar"></i>
+      </div>
+
+      <div>
+        <h1>Nata de Coco Bottling Line — QC Inspection</h1>
+        <p>
+          {{ selectedBatchLabel }} · {{ activeViewLabel }} view
+          <span *ngIf="lastUpdated" class="updated-at">· updated {{ lastUpdated | date: "HH:mm:ss" }}</span>
+          <i *ngIf="loading" class="pi pi-spin pi-spinner loading-icon"></i>
+        </p>
+      </div>
+    </div>
+
+    <div class="header-filters" *ngIf="!isCameraTab">
+      <div class="filter-field">
+        <label for="startDate">Start Date</label>
+        <p-calendar
+          inputId="startDate"
+          [(ngModel)]="startDate"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [maxDate]="today"
+          placeholder="Start date"
+          styleClass="date-filter"
+          (onSelect)="onDateFilterChange()"
+        ></p-calendar>
+      </div>
+
+      <div class="filter-field">
+        <label for="endDate">End Date</label>
+        <p-calendar
+          inputId="endDate"
+          [(ngModel)]="endDate"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          placeholder="End date"
+          [maxDate]="today"
+          styleClass="date-filter"
+          (onSelect)="onDateFilterChange()"
+        ></p-calendar>
+      </div>
+
+      <div class="filter-field batch-field">
+        <label for="batchInput">Batch</label>
+        <p-dropdown
+          inputId="batchInput"
+          [options]="batchOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="selectedBatch"
+          [filter]="batchOptions.length > 8"
+          (onChange)="onBatchChange()"
+          styleClass="batch-dropdown"
+        ></p-dropdown>
+      </div>
+
+      <div class="header-actions">
+        <button pButton type="button" icon="pi pi-filter-slash" class="p-button-text p-button-sm"
+                title="Clear dates" [disabled]="!startDate && !endDate" (click)="clearDates()"></button>
+        <button pButton type="button" icon="pi pi-refresh" class="p-button-text p-button-sm"
+                title="Refresh" (click)="refresh()"></button>
+        <button pButton type="button" icon="pi pi-sliders-h" class="p-button-text p-button-sm"
+                title="QC thresholds" [disabled]="!settings" (click)="openSettings()"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Line status: active batch (operator) + shared camera status -->
+  <div class="line-bar">
+    <div class="line-batch">
+      <span class="line-label">Line batch</span>
+      <p-tag [value]="activeBatchNo || 'none'" [severity]="activeBatchNo && activeBatchNo !== 'UNASSIGNED' ? 'success' : 'warning'"
+             [rounded]="true"></p-tag>
+      <input
+        pInputText
+        type="text"
+        class="batch-input"
+        placeholder="New batch no. e.g. BATCH-002"
+        maxlength="50"
+        [(ngModel)]="newBatchNo"
+        (keydown.enter)="setActiveBatch()"
+      />
+      <div class="flavour-field">
+        <label for="flavourInput">Flavour</label>
+        <p-dropdown
+          inputId="flavourInput"
+          [options]="flavourOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="selectedFlavour"
+          placeholder="Select flavour"
+          styleClass="flavour-dropdown"
+        ></p-dropdown>
+      </div>
+      <button pButton type="button" label="Start batch" icon="pi pi-play" class="p-button-sm start-batch-button"
+              [disabled]="!newBatchNo.trim() || savingBatch" (click)="setActiveBatch()"></button>
+      <small class="line-hint">Every bottle inspected from now on is stamped with this batch.</small>
+    </div>
+    <!-- <app-camera-status-chips label="Cameras"></app-camera-status-chips> -->
+  </div>
+
+  <div class="error-banner" *ngIf="errorMessage">
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>{{ errorMessage }}</span>
+    <button type="button" class="banner-close" (click)="errorMessage = ''" aria-label="Dismiss">×</button>
+  </div>
+
+  <div class="kpi-grid" *ngIf="!isCameraTab">
+    <p-card styleClass="kpi-card">
+      <span class="kpi-label">Total Bottles</span>
+      <span class="kpi-value">{{ kpis.total | number }}</span>
+      <span class="kpi-subtitle">{{ kpis.scope }}</span>
+    </p-card>
+
+    <p-card styleClass="kpi-card pass-card">
+      <span class="kpi-label">Pass</span>
+      <span class="kpi-value">{{ kpis.pass | number }}</span>
+    </p-card>
+
+    <p-card styleClass="kpi-card fail-card">
+      <span class="kpi-label">Fail</span>
+      <span class="kpi-value">{{ kpis.fail | number }}</span>
+    </p-card>
+
+    <p-card styleClass="kpi-card pass-card">
+      <span class="kpi-label">Pass %</span>
+      <span class="kpi-value">{{ kpis.passPct }}%</span>
+    </p-card>
+
+    <p-card styleClass="kpi-card fail-card">
+      <span class="kpi-label">Fail %</span>
+      <span class="kpi-value">{{ kpis.failPct }}%</span>
+    </p-card>
+
+    <p-card
+      styleClass="kpi-card"
+      [ngClass]="kpis.isAlert ? 'alert-card' : 'ok-card'"
+    >
+      <span class="kpi-label">Alert Status</span>
+      <span class="kpi-value alert-value">{{
+        kpis.isAlert ? "ALERT" : "OK"
+      }}</span>
+      <span class="kpi-subtitle">{{ kpis.alertText }}</span>
+    </p-card>
+  </div>
+
+  <p-tabView
+    [(activeIndex)]="activeTabIndex"
+    (onChange)="onTabChange($event.index)"
+    styleClass="dashboard-tabs"
+  >
+    <p-tabPanel header="Daily">
+      <div class="tab-content">
+        <div class="chart-grid">
+          <p-card styleClass="dashboard-card">
+            <div class="card-title">Pass vs Fail per hour</div>
+            <div class="chart-container">
+              <p-chart
+                type="bar"
+                [data]="dailyHourChartData"
+                [options]="barChartOptions"
+              ></p-chart>
+            </div>
+          </p-card>
+
+          <p-card styleClass="dashboard-card">
+            <div class="card-title">Average fill % and nata % per hour</div>
+            <div class="chart-container">
+              <p-chart
+                type="line"
+                [data]="dailyFillChartData"
+                [options]="lineChartOptions"
+              ></p-chart>
+            </div>
+          </p-card>
+        </div>
+
+        <p-card styleClass="dashboard-card table-card">
+          <div class="card-heading-row">
+            <div>
+              <h2>
+                Per-bottle log <span>· {{ dailyDate }} · newest first · click a row for evidence</span>
+              </h2>
+            </div>
+            <div class="table-tools">
+              <div class="failure-filter">
+                <p-checkbox
+                  inputId="failOnly"
+                  [(ngModel)]="failOnly"
+                  [binary]="true"
+                  (onChange)="refreshDailyTable()"
+                ></p-checkbox>
+                <label for="failOnly">Show failures only</label>
+              </div>
+              <span class="table-note"
+                >Showing {{ dailyRows.length | number }} of
+                {{ dailyBottleCount | number }} bottles</span
+              >
+            </div>
+          </div>
+
+          <p-table
+            [value]="dailyRows"
+            [scrollable]="true"
+            scrollHeight="440px"
+            styleClass="dashboard-table"
+            [rowTrackBy]="trackBottle"
+          >
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Bottle ID</th>
+                <th>Time</th>
+                <th class="text-right">Fill %</th>
+                <th class="text-right">Nata %</th>
+                <th>Status</th>
+                <th>Fail Reason</th>
+                <th class="text-center">Evidence</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr class="clickable-row" (click)="openBottle(row)" title="Track #{{ row.track_id }} · {{ row.batch_no }}">
+                <td>{{ row.id }}</td>
+                <td>{{ row.t }}</td>
+                <td class="text-right">{{ row.f | number: "1.1-1" }}</td>
+                <td class="text-right">{{ row.n | number: "1.1-1" }}</td>
+                <td>
+                  <p-tag
+                    [value]="row.s"
+                    [severity]="row.s === 'PASS' ? 'success' : 'danger'"
+                  ></p-tag>
+                </td>
+                <td>{{ row.r || "—" }}</td>
+                <td class="text-center">
+                  <i class="pi" [ngClass]="row.has_image ? 'pi-image evidence-icon' : 'pi-minus muted-icon'"></i>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="7" class="empty-cell">No bottles logged for this day and batch.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+
+          <div class="rules">
+            Fail rules: {{ rulesText || "loading…" }}.
+          </div>
+        </p-card>
+      </div>
+    </p-tabPanel>
+
+    <p-tabPanel header="Weekly">
+      <div class="tab-content">
+        <div class="chart-grid">
+          <p-card styleClass="dashboard-card"
+            ><div class="card-title">Pass vs Fail per day</div>
+            <div class="chart-container">
+              <p-chart
+                type="bar"
+                [data]="weeklyBarChartData"
+                [options]="barChartOptions"
+              ></p-chart></div
+          ></p-card>
+          <p-card styleClass="dashboard-card"
+            ><div class="card-title">Daily pass % trend</div>
+            <div class="chart-container">
+              <p-chart
+                type="line"
+                [data]="weeklyPassChartData"
+                [options]="lineChartOptions"
+              ></p-chart></div
+          ></p-card>
+        </div>
+
+        <p-card styleClass="dashboard-card table-card">
+          <div class="card-heading-row">
+            <h2>
+              Weekly summary <span>· {{ weeklyMeta }}</span>
+            </h2>
+          </div>
+          <p-table [value]="weeklyRows" styleClass="dashboard-table">
+            <ng-template pTemplate="header"
+              ><tr>
+                <th>Date</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Pass</th>
+                <th class="text-right">Fail</th>
+                <th class="text-right">Pass %</th>
+                <th>Alert</th>
+              </tr></ng-template
+            >
+            <ng-template pTemplate="body" let-row
+              ><tr>
+                <td>{{ row.date }} ({{ row.dow }})</td>
+                <td class="text-right">{{ row.total | number }}</td>
+                <td class="text-right">{{ row.pass | number }}</td>
+                <td class="text-right">{{ row.fail | number }}</td>
+                <td class="text-right">{{ row.total ? row.passPct + "%" : "—" }}</td>
+                <td>
+                  <p-tag
+                    [value]="row.total ? (row.alert ? 'ALERT' : 'OK') : 'NO DATA'"
+                    [severity]="row.total ? (row.alert ? 'danger' : 'success') : 'info'"
+                  ></p-tag>
+                </td></tr
+            ></ng-template>
+          </p-table>
+        </p-card>
+      </div>
+    </p-tabPanel>
+
+    <p-tabPanel header="Monthly">
+      <div class="tab-content">
+        <div class="chart-grid">
+          <p-card styleClass="dashboard-card"
+            ><div class="card-title">Pass vs Fail per week</div>
+            <div class="chart-container">
+              <p-chart
+                type="bar"
+                [data]="monthlyBarChartData"
+                [options]="barChartOptions"
+              ></p-chart></div
+          ></p-card>
+          <p-card styleClass="dashboard-card"
+            ><div class="card-title">Weekly pass % trend</div>
+            <div class="chart-container">
+              <p-chart
+                type="line"
+                [data]="monthlyPassChartData"
+                [options]="lineChartOptions"
+              ></p-chart></div
+          ></p-card>
+        </div>
+
+        <p-card styleClass="dashboard-card table-card">
+          <div class="card-heading-row">
+            <h2>
+              Monthly summary <span>· {{ monthlyMeta }}</span>
+            </h2>
+          </div>
+          <p-table [value]="monthlyRows" styleClass="dashboard-table">
+            <ng-template pTemplate="header"
+              ><tr>
+                <th>Week</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Pass</th>
+                <th class="text-right">Fail</th>
+                <th class="text-right">Pass %</th>
+                <th class="text-right">Alerts triggered</th>
+              </tr></ng-template
+            >
+            <ng-template pTemplate="body" let-row
+              ><tr>
+                <td>
+                  {{ row.label }}
+                  <span class="muted-inline">({{ row.range }})</span>
+                </td>
+                <td class="text-right">{{ row.total | number }}</td>
+                <td class="text-right">{{ row.pass | number }}</td>
+                <td class="text-right">{{ row.fail | number }}</td>
+                <td class="text-right">{{ row.total ? row.passPct + "%" : "—" }}</td>
+                <td class="text-right">
+                  <p-tag
+                    [value]="row.alerts + ''"
+                    [severity]="row.alerts ? 'danger' : 'success'"
+                  ></p-tag>
+                </td></tr
+            ></ng-template>
+          </p-table>
+          <div class="rules">
+            Alerts triggered = number of days in that week where fail % exceeded
+            the threshold ({{ threshold }}%).
+          </div>
+        </p-card>
+      </div>
+    </p-tabPanel>
+
+    <!-- Camera Diagnostics: separate API, embedded here. Created on first visit
+         and kept alive so a live stream or capture wizard survives tab switches. -->
+    <p-tabPanel header="Camera Diagnostics">
+      <div class="camera-tab-content">
+        <!-- <app-camera-diagnostics *ngIf="cameraTabVisited" [embedded]="true"></app-camera-diagnostics> -->
+      </div>
+    </p-tabPanel>
+  </p-tabView>
+
+  <div class="dashboard-footer">
+    Live data from PostgreSQL · alert threshold: fail % &gt; {{ threshold }}%
+  </div>
+</div>
+
+<!-- Bottle evidence -->
+<p-dialog
+  [(visible)]="showBottle"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: 'min(960px, 96vw)' }"
+  [header]="bottle ? bottle.id + ' · track #' + bottle.track_id : 'Bottle'"
+  styleClass="bottle-dialog"
+>
+  <div class="error-banner" *ngIf="bottleError">
+    <i class="pi pi-exclamation-triangle"></i><span>{{ bottleError }}</span>
+  </div>
+  <div class="bottle-layout" *ngIf="bottle; else bottleLoading">
+    <div class="bottle-image">
+      <div class="evidence-wrap" *ngIf="bottleImageUrl; else noImage">
+        <img [src]="bottleImageUrl" alt="Evidence frame" (load)="onBottleImageLoad($event)"
+             (error)="onBottleImageError()" />
+        <svg
+          *ngIf="bottleImageSize.w"
+          class="evidence-overlay"
+          [attr.viewBox]="'0 0 ' + bottleImageSize.w + ' ' + bottleImageSize.h"
+          preserveAspectRatio="none"
+        >
+          <rect
+            *ngFor="let p of bottle.particles"
+            [attr.x]="p.x1" [attr.y]="p.y1" [attr.width]="p.x2 - p.x1" [attr.height]="p.y2 - p.y1"
+            class="particle-rect"
+          >
+            <title>nata #{{ p.nata_track_id ?? "–" }} · overlap {{ p.overlap_px | number }} px · conf {{ p.conf }}</title>
+          </rect>
+        </svg>
+      </div>
+      <ng-template #noImage>
+        <div class="no-image">No evidence image saved for this bottle.</div>
+      </ng-template>
+    </div>
+
+    <div class="bottle-facts">
+      <p-tag [value]="bottle.overall_ok ? 'PASS' : 'FAIL'" [severity]="bottle.overall_ok ? 'success' : 'danger'"></p-tag>
+      <p class="fail-text" *ngIf="!bottle.overall_ok">{{ bottle.fail_reason }}</p>
+
+      <table class="facts-table">
+        <tr><td>Logged</td><td>{{ bottle.logged_at | date: "dd MMM yyyy, HH:mm:ss" }}</td></tr>
+        <tr><td>Batch</td><td>{{ bottle.batch_no }}</td></tr>
+        <tr><td>Fill % (best / avg)</td><td>{{ bottle.fill_pct | number: "1.1-1" }} / {{ bottle.fill_avg_pct | number: "1.1-1" }}</td></tr>
+        <tr><td>Nata % (best / avg)</td><td>{{ bottle.nata_pct | number: "1.1-1" }} / {{ bottle.nata_avg_pct | number: "1.1-1" }}</td></tr>
+        <tr><td>Frames in zone</td><td>{{ bottle.frames_in_zone }} ({{ bottle.entry_frame }} → {{ bottle.exit_frame }})</td></tr>
+        <tr><td>Evidence frame</td><td>{{ bottle.evidence_frame ?? "—" }}</td></tr>
+        <tr><td>Bottle area</td><td>{{ bottle.bottle_area_px | number }} px</td></tr>
+        <tr><td>Fill pixels</td><td>{{ bottle.fill_union_px | number }} px</td></tr>
+        <tr><td>Nata pixels</td><td>{{ bottle.nata_union_px | number }} px ({{ bottle.nata_boxes_count }} boxes)</td></tr>
+        <tr>
+          <td>Flavour</td>
+          <td>{{ selectedFlavour }}</td>
+        </tr>
+      </table>
+
+      <h4>Rules</h4>
+      <div class="rule-chips">
+        <p-tag value="Fill min" [severity]="bottle.fill_pass ? 'success' : 'danger'"></p-tag>
+        <p-tag value="Fill max" [severity]="bottle.fill_hi_pass ? 'success' : 'danger'"></p-tag>
+        <p-tag value="Nata min" [severity]="bottle.nata_lo_pass ? 'success' : 'danger'"></p-tag>
+        <p-tag value="Nata max" [severity]="bottle.nata_hi_pass ? 'success' : 'danger'"></p-tag>
+      </div>
+
+      <h4>Nata particles ({{ bottle.particles.length }})</h4>
+      <table class="facts-table particles-table" *ngIf="bottle.particles.length">
+        <tr><th>Track</th><th class="text-right">Area</th><th class="text-right">In bottle</th><th class="text-right">Conf</th></tr>
+        <tr *ngFor="let p of bottle.particles">
+          <td>#{{ p.nata_track_id ?? "–" }}</td>
+          <td class="text-right">{{ p.area_px | number }}</td>
+          <td class="text-right">{{ p.overlap_px | number }}</td>
+          <td class="text-right">{{ p.conf | number: "1.2-2" }}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+  <ng-template #bottleLoading>
+    <div class="dialog-loading" *ngIf="!bottleError"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
+  </ng-template>
+</p-dialog>
+
+<!-- QC thresholds (hector.qc_settings; the inspection script reloads them within seconds) -->
+<p-dialog
+  [(visible)]="showSettings"
+  [modal]="true"
+  header="QC thresholds"
+  [style]="{ width: 'min(460px, 96vw)' }"
+>
+  <div class="settings-grid" *ngIf="settingsDraft">
+    <label for="s-fill-min">Underfill below (fill %)</label>
+    <p-inputNumber inputId="s-fill-min" [(ngModel)]="settingsDraft.fill_min_pct" [min]="0" [max]="100"
+                   [minFractionDigits]="0" [maxFractionDigits]="2" suffix=" %"></p-inputNumber>
+    <label for="s-fill-max">Overfill above (fill %, 100 = off)</label>
+    <p-inputNumber inputId="s-fill-max" [(ngModel)]="settingsDraft.fill_max_pct" [min]="0" [max]="100"
+                   [minFractionDigits]="0" [maxFractionDigits]="2" suffix=" %"></p-inputNumber>
+    <label for="s-nata-min">Low nata below (nata %, 0 = off)</label>
+    <p-inputNumber inputId="s-nata-min" [(ngModel)]="settingsDraft.nata_min_pct" [min]="0" [max]="100"
+                   [minFractionDigits]="0" [maxFractionDigits]="2" suffix=" %"></p-inputNumber>
+    <label for="s-nata-max">Excess nata above (nata %)</label>
+    <p-inputNumber inputId="s-nata-max" [(ngModel)]="settingsDraft.nata_max_pct" [min]="0" [max]="100"
+                   [minFractionDigits]="0" [maxFractionDigits]="2" suffix=" %"></p-inputNumber>
+    <label for="s-alert">Alert when fail % above</label>
+    <p-inputNumber inputId="s-alert" [(ngModel)]="settingsDraft.alert_fail_pct" [min]="0" [max]="100"
+                   [minFractionDigits]="0" [maxFractionDigits]="2" suffix=" %"></p-inputNumber>
+  </div>
+  <p class="settings-note">
+    Applies to bottles inspected after saving. Bottles already logged keep the decision they got.
+  </p>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="showSettings = false"></button>
+    <button pButton type="button" label="Save" icon="pi pi-check" [disabled]="savingSettings" (click)="saveSettings()"></button>
+  </ng-template>
+</p-dialog>

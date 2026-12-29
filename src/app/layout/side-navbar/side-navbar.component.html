@@ -1,0 +1,149 @@
+
+<aside class="sidebar">
+
+  <!-- BRAND -->
+  <div class="sidebar-brand">
+    <div class="logo-box">
+      <img
+        src="assets/images/acxiom-logo.png"
+        alt="ACXIOM Technologies"
+        class="acxiom-logo"
+      />
+    </div>
+
+    <div class="brand-product">
+      <span class="brand-accent"></span>
+
+      <div class="brand-text">
+        <span class="brand-title">PRECIZION</span>
+        <span class="brand-subtitle">AI</span>
+      </div>
+    </div>
+
+    <div class="brand-description">
+      Computer Vision Inspection
+    </div>
+  </div>
+
+  <!-- NAVIGATION -->
+  <nav class="sidebar-nav" aria-label="Main navigation">
+    <div class="nav-section-title">MODULES</div>
+
+    <ng-container
+      *ngTemplateOutlet="
+        renderMenu;
+        context: { $implicit: menuItems, depth: 0 }
+      "
+    ></ng-container>
+  </nav>
+
+  <!-- RECURSIVE MENU TEMPLATE -->
+  <ng-template #renderMenu let-items let-depth="depth">
+    <ng-container *ngFor="let item of items">
+
+      <!-- ITEM WITH CHILDREN -->
+      <div
+        *ngIf="item.children?.length; else leafItem"
+        class="nav-group"
+        [class.nav-group-nested]="depth > 0"
+      >
+        <button
+          type="button"
+          class="nav-group-title"
+          [class.nav-group-active]="hasActiveDescendant(item)"
+          [class.nav-group-expanded]="item.expanded"
+          [style.--nav-depth]="depth"
+          [attr.aria-expanded]="!!item.expanded"
+          (click)="toggleMenu(item)"
+        >
+          <span class="nav-icon">
+            <i [class]="item.icon || 'pi pi-circle'"></i>
+          </span>
+
+          <span class="nav-label">{{ item.label }}</span>
+
+          <i
+            class="pi group-arrow"
+            [class.pi-chevron-down]="item.expanded"
+            [class.pi-chevron-right]="!item.expanded"
+          ></i>
+        </button>
+
+        <div
+          class="nav-children"
+          *ngIf="item.expanded"
+        >
+          <ng-container
+            *ngTemplateOutlet="
+              renderMenu;
+              context: {
+                $implicit: item.children,
+                depth: depth + 1
+              }
+            "
+          ></ng-container>
+        </div>
+      </div>
+
+      <!-- LEAF ITEM -->
+      <ng-template #leafItem>
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [style.--nav-depth]="depth"
+          [attr.aria-label]="item.label"
+        >
+          <span class="nav-icon">
+            <i [class]="item.icon || 'pi pi-circle'"></i>
+          </span>
+
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      </ng-template>
+
+    </ng-container>
+  </ng-template>
+
+  <!-- SYSTEM STATUS -->
+  <div class="system-status">
+    <div class="status-indicator">
+      <span class="status-dot"></span>
+
+      <div class="status-content">
+        <span class="status-title">VISION SYSTEM</span>
+
+        <span class="status-value">
+          ONLINE
+          <span class="status-version">V1.0</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- USER FOOTER -->
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">
+        <i class="pi pi-user"></i>
+      </div>
+
+      <div class="user-details">
+        <span class="user-name">{{ username }}</span>
+        <span class="user-status">Operator</span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="logout-button"
+      (click)="logout()"
+      aria-label="Logout"
+      title="Logout"
+    >
+      <i class="pi pi-sign-out"></i>
+    </button>
+  </div>
+
+</aside>

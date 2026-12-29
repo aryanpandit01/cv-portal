@@ -1,0 +1,1556 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* =========================================================
+   VARIABLES
+========================================================= */
+
+$dark: #031f24;
+$dark-2: #061b22;
+
+$teal: #14b8a6;
+$teal-bright: #2ed3b0;
+
+$green: #39e58c;
+$red: #ff5368;
+$amber: #ffb224;
+
+$text: #0f172a;
+$muted: #64748b;
+
+$border: #e2e8f0;
+
+/* =========================================================
+   MAIN
+========================================================= */
+
+.login-page {
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 0;
+
+  display: grid;
+
+  overflow: hidden;
+
+  grid-template-columns:
+    minmax(420px, 470px)
+    minmax(0, 1fr);
+
+  background: #f8fafc;
+}
+/* =========================================================
+   LEFT LOGIN
+========================================================= */
+
+.login-section {
+  min-height: 100vh;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  background: #ffffff;
+
+  border-right: 1px solid $border;
+
+  padding: 50px;
+}
+
+.login-wrapper {
+  width: 100%;
+  max-width: 360px;
+}
+
+/* =========================================================
+   BRAND
+========================================================= */
+
+.brand {
+  margin-bottom: 40px;
+}
+
+.brand-logo img {
+  display: block;
+
+  width: auto;
+  height: 43px;
+}
+
+.product-name {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 12px;
+
+  color: #0f766e;
+
+  font-size: 11px;
+
+  font-weight: 800;
+
+  letter-spacing: 0.14em;
+}
+
+.brand-line {
+  width: 20px;
+  height: 2px;
+
+  border-radius: 2px;
+
+  background: $teal;
+}
+
+/* =========================================================
+   HEADING
+========================================================= */
+
+.login-heading h1 {
+  margin: 0;
+
+  color: $text;
+
+  font-size: 30px;
+
+  font-weight: 800;
+
+  letter-spacing: -0.025em;
+}
+
+.login-heading p {
+  margin: 8px 0 30px;
+
+  color: $muted;
+
+  font-size: 14px;
+
+  line-height: 1.6;
+}
+
+/* =========================================================
+   FORM
+========================================================= */
+
+.form-field {
+  margin-bottom: 18px;
+}
+
+.form-field label {
+  display: block;
+
+  margin-bottom: 7px;
+
+  color: #334155;
+
+  font-size: 12px;
+
+  font-weight: 700;
+}
+
+.input-container {
+  display: block;
+
+  width: 100%;
+}
+
+.input-container > i {
+  color: #94a3b8;
+
+  margin-left: 1px;
+}
+
+.login-input {
+  width: 100% !important;
+
+  height: 45px;
+
+  padding-left: 40px !important;
+
+  border-radius: 10px !important;
+
+  border: 1px solid $border !important;
+
+  font-size: 13px !important;
+
+  box-shadow: none !important;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.login-input:focus {
+  border-color: $teal !important;
+
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12) !important;
+}
+
+/* =========================================================
+   PRIME NG PASSWORD
+========================================================= */
+
+:host ::ng-deep .password-control {
+  display: block !important;
+  width: 100% !important;
+}
+
+:host ::ng-deep .password-control .p-password-input,
+:host ::ng-deep .password-control .p-inputtext {
+  width: 100% !important;
+  height: 45px !important;
+  box-sizing: border-box !important;
+
+  padding: 0 14px !important;
+
+  border-radius: 10px !important;
+  border: 1px solid $border !important;
+
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+
+:host ::ng-deep .password-control .p-password-input:focus,
+:host ::ng-deep .password-control .p-inputtext:focus {
+  border-color: $teal !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12) !important;
+}
+
+:host ::ng-deep .password-control .p-password-toggle-mask {
+  color: #94a3b8;
+}
+
+:host ::ng-deep .password-control .p-password-toggle-mask:hover {
+  color: $teal;
+}
+
+.error-message {
+  display: block;
+
+  margin-top: 5px;
+
+  color: #e11d48;
+
+  font-size: 10px;
+}
+
+/* =========================================================
+   PRIME NG BUTTON
+========================================================= */
+
+.login-btn {
+  width: 100% !important;
+
+  height: 45px !important;
+
+  margin-top: 6px;
+
+  border: none !important;
+
+  border-radius: 10px !important;
+
+  background: linear-gradient(135deg, #0f766e, #14b8a6) !important;
+
+  box-shadow: 0 10px 25px rgba(15, 118, 110, 0.23) !important;
+
+  font-size: 13px !important;
+
+  font-weight: 700 !important;
+
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s !important;
+}
+
+.login-btn:hover {
+  transform: translateY(-1px);
+
+  box-shadow: 0 14px 30px rgba(15, 118, 110, 0.3) !important;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.login-footer {
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  margin-top: 25px;
+
+  color: #94a3b8;
+
+  font-size: 10px;
+
+  line-height: 1.5;
+}
+
+.footer-dot {
+  width: 3px;
+  height: 3px;
+
+  border-radius: 50%;
+
+  background: #cbd5e1;
+}
+
+/* =========================================================
+   RIGHT VISION AREA
+========================================================= */
+
+.vision-section {
+  position: relative;
+
+  min-height: 100vh;
+
+  overflow: hidden;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background:
+    radial-gradient(
+      600px 400px at 50% 48%,
+      rgba(20, 184, 166, 0.14),
+      transparent 70%
+    ),
+    $dark;
+}
+
+/* =========================================================
+   GRID
+========================================================= */
+
+.vision-grid {
+  position: absolute;
+
+  inset: 0;
+
+  opacity: 0.5;
+
+  background:
+    linear-gradient(rgba(46, 211, 176, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46, 211, 176, 0.045) 1px, transparent 1px);
+
+  background-size: 28px 28px;
+
+  mask-image: radial-gradient(ellipse at center, black 15%, transparent 75%);
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.vision-header {
+  position: absolute;
+
+  top: 28px;
+
+  left: 35px;
+  right: 35px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  z-index: 30;
+}
+
+.live-status {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 7px 11px;
+
+  border: 1px solid rgba(46, 211, 176, 0.25);
+
+  border-radius: 999px;
+
+  background: rgba(3, 31, 36, 0.75);
+
+  color: #a9dcd1;
+
+  font-family: monospace;
+
+  font-size: 9px;
+
+  letter-spacing: 0.06em;
+}
+
+.live-indicator {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: $green;
+
+  box-shadow: 0 0 10px $green;
+
+  animation: livePulse 1.3s infinite;
+}
+
+.camera-id {
+  padding: 7px 11px;
+
+  border: 1px solid rgba(148, 163, 184, 0.16);
+
+  border-radius: 6px;
+
+  color: #718b96;
+
+  font-family: monospace;
+
+  font-size: 9px;
+}
+
+/* =========================================================
+   VISION STAGE
+========================================================= */
+
+.vision-stage {
+  position: relative;
+
+  width: 650px;
+  height: 420px;
+
+  z-index: 5;
+}
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+.camera {
+  position: absolute;
+
+  top: 0;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  z-index: 20;
+}
+
+.camera-body {
+  position: relative;
+
+  width: 105px;
+  height: 58px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 8px;
+
+  background: linear-gradient(145deg, #475569, #111827);
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
+}
+
+.camera-brand {
+  position: absolute;
+
+  left: 8px;
+  top: 8px;
+
+  color: #64748b;
+
+  font-family: monospace;
+
+  font-size: 6px;
+}
+
+.camera-lens {
+  width: 34px;
+  height: 34px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: radial-gradient(
+    circle,
+    #020617 25%,
+    #0f766e 30%,
+    #2ed3b0 42%,
+    #020617 52%
+  );
+
+  box-shadow: 0 0 20px rgba(46, 211, 176, 0.7);
+}
+
+.lens-glow {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: #a7fff0;
+
+  box-shadow: 0 0 15px #2ed3b0;
+}
+
+.camera-led {
+  position: absolute;
+
+  right: 9px;
+  top: 9px;
+
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: $green;
+
+  box-shadow: 0 0 10px $green;
+
+  animation: livePulse 1s infinite;
+}
+
+.camera-arm {
+  width: 14px;
+  height: 28px;
+
+  margin: auto;
+
+  background: #1e293b;
+}
+
+/* =========================================================
+   SCAN CONE
+========================================================= */
+
+.scan-cone {
+  position: absolute;
+
+  top: 55px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  width: 190px;
+  height: 290px;
+
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+
+  background: linear-gradient(
+    180deg,
+    rgba(46, 211, 176, 0.2),
+    rgba(46, 211, 176, 0.05),
+    transparent
+  );
+
+  z-index: 8;
+
+  animation: conePulse 2.6s ease-in-out infinite;
+}
+
+/* =========================================================
+   CONVEYOR
+========================================================= */
+
+.conveyor-wrapper {
+  position: absolute;
+
+  left: 50%;
+
+  top: 180px;
+
+  transform: translateX(-50%);
+
+  width: 570px;
+
+  height: 175px;
+
+  perspective: 800px;
+}
+
+.conveyor {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+}
+
+.belt {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+
+  top: 40px;
+
+  height: 115px;
+
+  transform: perspective(700px) rotateX(45deg);
+
+  border-radius: 8px;
+
+  background: linear-gradient(90deg, #111827, #263548, #111827);
+
+  border: 1px solid rgba(148, 163, 184, 0.16);
+
+  box-shadow: 0 30px 45px rgba(0, 0, 0, 0.6);
+
+  overflow: hidden;
+}
+
+.belt-pattern {
+  position: absolute;
+
+  inset: 0;
+
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 28px,
+    rgba(148, 163, 184, 0.12) 29px,
+    rgba(148, 163, 184, 0.12) 31px
+  );
+
+  animation: beltMove 0.8s linear infinite;
+}
+
+/* =========================================================
+   ROLLERS
+========================================================= */
+
+.rollers {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+
+  bottom: 0;
+
+  height: 40px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-around;
+}
+
+.rollers span {
+  width: 58px;
+  height: 13px;
+
+  border-radius: 50%;
+
+  background: linear-gradient(#64748b, #1e293b);
+
+  box-shadow: 0 0 7px rgba(0, 0, 0, 0.5);
+
+  animation: rollerSpin 0.8s linear infinite;
+}
+
+/* =========================================================
+   PRODUCTS
+========================================================= */
+
+.product {
+  position: absolute;
+
+  z-index: 12;
+
+  bottom: 76px;
+}
+
+/* ---------------- Bottle ---------------- */
+
+.product-bottle {
+  width: 46px;
+  height: 88px;
+}
+
+.bottle-body {
+  position: absolute;
+
+  bottom: 0;
+
+  width: 46px;
+  height: 65px;
+
+  border-radius: 10px 10px 8px 8px;
+
+  background: linear-gradient(90deg, #0f766e, #2ed3b0, #0f766e);
+
+  box-shadow:
+    inset 5px 0 rgba(255, 255, 255, 0.15),
+    0 8px 15px rgba(0, 0, 0, 0.4);
+}
+
+.bottle-neck {
+  position: absolute;
+
+  left: 13px;
+
+  top: 9px;
+
+  width: 20px;
+  height: 25px;
+
+  background: #168e7d;
+}
+
+.bottle-cap {
+  position: absolute;
+
+  left: 10px;
+
+  top: 1px;
+
+  width: 26px;
+  height: 10px;
+
+  border-radius: 3px;
+
+  background: #d1fae5;
+}
+
+.bottle-label {
+  position: absolute;
+
+  left: 5px;
+  right: 5px;
+
+  top: 25px;
+
+  height: 25px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 4px;
+
+  background: rgba(255, 255, 255, 0.9);
+
+  color: #0f766e;
+
+  line-height: 1;
+}
+
+.bottle-label strong {
+  font-size: 8px;
+}
+
+.bottle-label small {
+  margin-top: 3px;
+
+  font-size: 5px;
+
+  font-weight: 800;
+}
+
+/* ---------------- CAN ---------------- */
+
+.product-can {
+  width: 45px;
+  height: 73px;
+}
+
+.can-body {
+  width: 45px;
+  height: 70px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 7px;
+
+  background: linear-gradient(90deg, #475569, #cbd5e1, #475569);
+
+  color: #0f766e;
+
+  font-weight: 900;
+
+  font-size: 10px;
+
+  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
+}
+
+.can-top {
+  position: absolute;
+
+  top: -3px;
+
+  width: 45px;
+  height: 8px;
+
+  border-radius: 50%;
+
+  background: #cbd5e1;
+}
+
+/* ---------------- BOX ---------------- */
+
+.product-box {
+  width: 72px;
+  height: 65px;
+}
+
+.box-front {
+  width: 72px;
+  height: 58px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 4px;
+
+  background: linear-gradient(135deg, #a16207, #eab308);
+
+  color: white;
+
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+.box-front strong {
+  font-size: 9px;
+}
+
+.box-front small {
+  margin-top: 3px;
+
+  font-size: 5px;
+}
+
+.box-top {
+  position: absolute;
+
+  top: -11px;
+  left: 4px;
+
+  width: 68px;
+  height: 14px;
+
+  transform: skewX(-30deg);
+
+  background: #facc15;
+}
+
+/* =========================================================
+   PRODUCT ANIMATION
+========================================================= */
+
+.bottle-one {
+  left: 80px;
+
+  animation: productMove 5.5s linear infinite;
+}
+
+.can-one {
+  left: 220px;
+
+  animation: productMove 5.5s linear infinite;
+
+  animation-delay: -1.5s;
+}
+
+.box-one {
+  left: 345px;
+
+  animation: productMove 5.5s linear infinite;
+
+  animation-delay: -3s;
+}
+
+.bottle-two {
+  left: 470px;
+
+  animation: productMove 5.5s linear infinite;
+
+  animation-delay: -4.3s;
+}
+
+/* =========================================================
+   INSPECTION ZONE
+========================================================= */
+
+.inspection-zone {
+  position: absolute;
+
+  top: 150px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  width: 165px;
+  height: 225px;
+
+  z-index: 18;
+
+  border: 1px solid rgba(46, 211, 176, 0.35);
+
+  background: rgba(46, 211, 176, 0.025);
+
+  pointer-events: none;
+}
+
+.zone-top,
+.zone-bottom {
+  position: absolute;
+
+  left: -1px;
+  right: -1px;
+
+  height: 14px;
+
+  border: 1px solid rgba(46, 211, 176, 0.7);
+}
+
+.zone-top {
+  top: -1px;
+
+  border-bottom: 0;
+}
+
+.zone-bottom {
+  bottom: -1px;
+
+  border-top: 0;
+}
+
+/* =========================================================
+   SCAN LINE
+========================================================= */
+
+.scan-line {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+
+  top: 0;
+
+  height: 2px;
+
+  background: linear-gradient(90deg, transparent, $teal-bright, transparent);
+
+  box-shadow: 0 0 14px $teal-bright;
+
+  animation: scanLine 2.5s ease-in-out infinite;
+}
+
+/* =========================================================
+   DETECTION BOXES
+========================================================= */
+
+.detection-box {
+  position: absolute;
+
+  opacity: 0;
+
+  border: 2px solid;
+
+  animation: detection 5.5s ease-in-out infinite;
+}
+
+.detection-box::before {
+  content: "";
+
+  position: absolute;
+
+  width: 5px;
+  height: 5px;
+
+  left: -3px;
+  top: -3px;
+
+  border-left: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+}
+
+.detection-box::after {
+  content: "";
+
+  position: absolute;
+
+  width: 5px;
+  height: 5px;
+
+  right: -3px;
+  bottom: -3px;
+
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+
+.detection-title {
+  position: absolute;
+
+  top: -21px;
+  left: -2px;
+
+  padding: 3px 6px;
+
+  color: white;
+
+  font-family: monospace;
+
+  font-size: 7px;
+
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+.confidence {
+  position: absolute;
+
+  right: -2px;
+  bottom: -19px;
+
+  font-family: monospace;
+
+  font-size: 7px;
+
+  font-weight: 700;
+}
+
+/* Bottle */
+
+.detection-bottle {
+  left: 23px;
+  top: 65px;
+
+  width: 55px;
+  height: 92px;
+
+  color: $green;
+
+  border-color: $green;
+
+  background: rgba(57, 229, 140, 0.08);
+
+  box-shadow: 0 0 18px rgba(57, 229, 140, 0.35);
+
+  .detection-title {
+    background: #159447;
+  }
+}
+
+/* Defect */
+
+.detection-defect {
+  right: 8px;
+  top: 42px;
+
+  width: 62px;
+  height: 32px;
+
+  color: $red;
+
+  border-color: $red;
+
+  background: rgba(255, 83, 104, 0.08);
+
+  box-shadow: 0 0 18px rgba(255, 83, 104, 0.35);
+
+  animation-delay: 0.5s;
+
+  .detection-title {
+    background: $red;
+  }
+}
+
+/* Package */
+
+.detection-package {
+  left: 42px;
+  bottom: 18px;
+
+  width: 76px;
+  height: 50px;
+
+  color: $amber;
+
+  border-color: $amber;
+
+  background: rgba(255, 178, 36, 0.08);
+
+  animation-delay: 0.9s;
+
+  .detection-title {
+    background: #d9900b;
+  }
+}
+
+/* =========================================================
+   RESULT CARDS
+========================================================= */
+
+.result-card {
+  position: absolute;
+
+  z-index: 25;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  min-width: 145px;
+
+  padding: 9px 12px;
+
+  border: 1px solid rgba(148, 163, 184, 0.17);
+
+  border-radius: 9px;
+
+  background: rgba(5, 20, 28, 0.94);
+
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+
+  animation: floatCard 3.2s ease-in-out infinite;
+}
+
+.result-card strong {
+  display: block;
+
+  color: #ffffff;
+
+  font-size: 12px;
+}
+
+.result-card span {
+  display: block;
+
+  margin-top: 2px;
+
+  color: #718995;
+
+  font-size: 8px;
+}
+
+.result-icon {
+  width: 29px;
+  height: 29px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 7px;
+
+  font-size: 11px;
+}
+
+.result-icon.green {
+  color: $green;
+
+  background: rgba(57, 229, 140, 0.1);
+}
+
+.result-icon.red {
+  color: $red;
+
+  background: rgba(255, 83, 104, 0.1);
+}
+
+.result-icon.teal {
+  color: $teal-bright;
+
+  background: rgba(46, 211, 176, 0.1);
+}
+
+.result-products {
+  left: -20px;
+  top: 110px;
+}
+
+.result-defects {
+  right: -25px;
+  top: 210px;
+
+  animation-delay: 0.5s;
+}
+
+.result-speed {
+  right: -5px;
+  bottom: 40px;
+
+  animation-delay: 1s;
+}
+
+/* =========================================================
+   AI STATUS
+========================================================= */
+
+.ai-status {
+  position: absolute;
+
+  bottom: -10px;
+
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  z-index: 30;
+
+  min-width: 275px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 9px 13px;
+
+  border: 1px solid rgba(46, 211, 176, 0.22);
+
+  border-radius: 9px;
+
+  background: rgba(3, 19, 25, 0.92);
+
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+}
+
+.ai-status-left {
+  display: flex;
+
+  align-items: center;
+
+  gap: 9px;
+}
+
+.ai-status-left strong {
+  display: block;
+
+  color: #c9f4eb;
+
+  font-family: monospace;
+
+  font-size: 8px;
+}
+
+.ai-status-left small {
+  display: block;
+
+  margin-top: 3px;
+
+  color: #647f89;
+
+  font-size: 7px;
+}
+
+.ai-pulse {
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+
+  background: $green;
+
+  box-shadow: 0 0 12px $green;
+
+  animation: livePulse 1.2s infinite;
+}
+
+.accuracy {
+  color: $green;
+
+  font-family: monospace;
+
+  font-size: 12px;
+
+  font-weight: 700;
+}
+
+/* =========================================================
+   RIGHT COPY
+========================================================= */
+
+.vision-copy {
+  position: relative;
+
+  z-index: 10;
+
+  width: 520px;
+
+  margin-top: 12px;
+
+  text-align: center;
+}
+
+.vision-copy h2 {
+  margin: 0;
+
+  color: #ffffff;
+
+  font-size: 21px;
+
+  font-weight: 800;
+
+  letter-spacing: -0.02em;
+}
+
+.vision-copy h2 span {
+  color: $teal-bright;
+}
+
+.vision-copy p {
+  margin: 7px 0 0;
+
+  color: #89a9ad;
+
+  font-size: 12px;
+
+  line-height: 1.6;
+}
+
+/* =========================================================
+   ANIMATIONS
+========================================================= */
+
+@keyframes beltMove {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-30px);
+  }
+}
+
+@keyframes productMove {
+  0% {
+    transform: translateX(-30px) translateY(3px);
+  }
+
+  50% {
+    transform: translateX(0) translateY(-3px);
+  }
+
+  100% {
+    transform: translateX(30px) translateY(3px);
+  }
+}
+
+@keyframes rollerSpin {
+  from {
+    transform: rotateX(0);
+  }
+
+  to {
+    transform: rotateX(360deg);
+  }
+}
+
+@keyframes scanLine {
+  0% {
+    top: 0;
+
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  50% {
+    top: 72%;
+  }
+
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    top: 100%;
+
+    opacity: 0;
+  }
+}
+
+@keyframes detection {
+  0%,
+  32% {
+    opacity: 0;
+
+    transform: scale(0.92);
+  }
+
+  45%,
+  80% {
+    opacity: 1;
+
+    transform: scale(1);
+  }
+
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes conePulse {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes floatCard {
+  0%,
+  100% {
+    transform: translateY(4px);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes livePulse {
+  0% {
+    transform: scale(0.8);
+
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: scale(1.2);
+
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(0.8);
+
+    opacity: 0.5;
+  }
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+  .login-page {
+    grid-template-columns:
+      minmax(380px, 43%)
+      1fr;
+  }
+
+  .login-section {
+    padding: 40px 30px;
+  }
+
+  .vision-stage {
+    transform: scale(0.82);
+  }
+
+  .vision-copy {
+    width: 450px;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 768px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-section {
+    min-height: 100vh;
+
+    padding: 35px 25px;
+  }
+
+  .vision-section {
+    display: none;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+  .login-section {
+    padding: 30px 20px;
+  }
+
+  .brand-logo img {
+    height: 38px;
+  }
+
+  .login-heading h1 {
+    font-size: 27px;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+
+    transition: none !important;
+  }
+}

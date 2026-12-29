@@ -1,0 +1,1029 @@
+<div class="inspection-page">
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="page-heading">
+      <div class="breadcrumb">
+        <span>PRECIZION AI</span>
+        <i class="pi pi-angle-right"></i>
+        <span>Inspection</span>
+      </div>
+
+      <h1>Nata de Coco Inspection</h1>
+      <p>
+        Monitor bottling quality, manage inspection runs, and review captured
+        bottle images.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <p-tag
+        [value]="systemOnline ? 'SYSTEM ONLINE' : 'SYSTEM OFFLINE'"
+        [severity]="systemOnline ? 'success' : 'danger'"
+        [rounded]="true"
+      >
+      </p-tag>
+
+      <button
+        pButton
+        type="button"
+        label="Refresh"
+        icon="pi pi-refresh"
+        class="p-button-outlined p-button-secondary"
+        (click)="refreshDashboard()"
+      ></button>
+    </div>
+  </div>
+
+  <!-- INSPECTION STATUS -->
+  <div class="inspection-status-card">
+    <div class="status-main">
+      <div class="status-icon">
+        <i class="pi pi-eye"></i>
+      </div>
+
+      <div class="status-details">
+        <span class="eyebrow">INSPECTION ENGINE</span>
+        <h2>{{ inspectionStatus }}</h2>
+        <p>
+          {{
+            inspectionRunning
+              ? "Bottle inspection is currently in progress."
+              : "The inspection engine is waiting for a run."
+          }}
+        </p>
+      </div>
+    </div>
+
+    <div class="status-metadata">
+      <div class="metadata-item">
+        <span>Camera</span>
+        <strong>{{ cameraName }}</strong>
+      </div>
+
+      <div class="metadata-item">
+        <span>GPU</span>
+        <strong>RTX 5090 · CUDA</strong>
+      </div>
+
+      <div class="metadata-item">
+        <span>Run ID</span>
+        <strong>{{ currentRunId || "—" }}</strong>
+      </div>
+    </div>
+
+    <div class="status-actions">
+      <button
+        pButton
+        type="button"
+        label="Start Inspection"
+        icon="pi pi-play"
+        [disabled]="inspectionRunning"
+        (click)="startInspection()"
+      ></button>
+
+      <button
+        pButton
+        type="button"
+        label="Stop"
+        icon="pi pi-stop"
+        class="p-button-danger p-button-outlined"
+        [disabled]="!inspectionRunning"
+        (click)="stopInspection()"
+      ></button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD METRICS -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Total Bottles</span>
+        <div class="metric-icon blue">
+          <i class="pi pi-box"></i>
+        </div>
+      </div>
+
+      <div class="metric-value">
+        {{ metrics.totalBottles }}
+      </div>
+
+      <span class="metric-caption">Processed in current run</span>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Passed Bottles</span>
+        <div class="metric-icon green">
+          <i class="pi pi-check-circle"></i>
+        </div>
+      </div>
+
+      <div class="metric-value">
+        {{ metrics.passedBottles }}
+      </div>
+
+      <span class="metric-caption">Quality requirements met</span>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Failed Bottles</span>
+        <div class="metric-icon red">
+          <i class="pi pi-times-circle"></i>
+        </div>
+      </div>
+
+      <div class="metric-value">
+        {{ metrics.failedBottles }}
+      </div>
+
+      <span class="metric-caption">Require quality attention</span>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Pass Rate</span>
+        <div class="metric-icon purple">
+          <i class="pi pi-chart-line"></i>
+        </div>
+      </div>
+
+      <div class="metric-value">{{ metrics.passRate | number: "1.1-1" }}%</div>
+
+      <p-progressBar [value]="metrics.passRate" [showValue]="false">
+      </p-progressBar>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE TABS -->
+  <p-tabView [(activeIndex)]="activeTabIndex">
+    <!-- OVERVIEW TAB -->
+    <p-tabPanel header="Overview" leftIcon="pi pi-chart-bar">
+      <div class="section-heading">
+        <div>
+          <h2>Inspection Overview</h2>
+          <p>Current run performance and inspection activity.</p>
+        </div>
+      </div>
+
+      <div class="overview-grid">
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Inspection Summary</h3>
+              <p>Current run quality distribution</p>
+            </div>
+
+            <i class="pi pi-chart-pie"></i>
+          </div>
+
+          <div class="summary-stats">
+            <div class="summary-row">
+              <span class="summary-dot pass-dot"></span>
+              <span>Passed</span>
+              <strong>{{ metrics.passedBottles }}</strong>
+            </div>
+
+            <p-progressBar
+              [value]="getPercentage(metrics.passedBottles)"
+              [showValue]="false"
+            >
+            </p-progressBar>
+
+            <div class="summary-row">
+              <span class="summary-dot fail-dot"></span>
+              <span>Failed</span>
+              <strong>{{ metrics.failedBottles }}</strong>
+            </div>
+
+            <p-progressBar
+              [value]="getPercentage(metrics.failedBottles)"
+              [showValue]="false"
+            >
+            </p-progressBar>
+
+            <div class="summary-row">
+              <span class="summary-dot neutral-dot"></span>
+              <span>Total processed</span>
+              <strong>{{ metrics.totalBottles }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Active Thresholds</h3>
+              <p>Quality decision parameters</p>
+            </div>
+
+            <i class="pi pi-sliders-h"></i>
+          </div>
+
+          <div class="threshold-row">
+            <div class="threshold-info">
+              <span>Minimum fill score</span>
+              <small>FILL_PASS_MIN</small>
+            </div>
+            <strong>{{ config.FILL_PASS_MIN | number: "1.2-2" }}</strong>
+          </div>
+
+          <p-divider></p-divider>
+
+          <div class="threshold-row">
+            <div class="threshold-info">
+              <span>Maximum nata score</span>
+              <small>NATA_PASS_MAX</small>
+            </div>
+            <strong>{{ config.NATA_PASS_MAX | number: "1.2-2" }}</strong>
+          </div>
+
+          <p-divider></p-divider>
+
+          <div class="threshold-note">
+            <i class="pi pi-info-circle"></i>
+            <span>
+              Thresholds are applied by the inspection engine. Historical
+              captures retain their original thresholds.
+            </span>
+          </div>
+
+          <button
+            pButton
+            type="button"
+            label="Configure Thresholds"
+            icon="pi pi-cog"
+            class="p-button-outlined p-button-secondary"
+            (click)="activeTabIndex = 3"
+          ></button>
+        </div>
+      </div>
+
+      <!-- RECENT RUNS -->
+      <div class="content-card table-card">
+        <div class="card-heading">
+          <div>
+            <h3>Recent Inspection Runs</h3>
+            <p>History of bottle inspection sessions</p>
+          </div>
+
+          <button
+            pButton
+            type="button"
+            label="View All"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            class="p-button-text"
+            (click)="activeTabIndex = 1"
+          ></button>
+        </div>
+
+        <p-table
+          [value]="recentRuns"
+          [loading]="loadingRuns"
+          responsiveLayout="scroll"
+          [paginator]="true"
+          [rows]="5"
+          [rowsPerPageOptions]="[5, 10, 20]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="Showing {first} to {last} of {totalRecords} runs"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Run ID</th>
+              <th>Started At</th>
+              <th>Total Bottles</th>
+              <th>Passed</th>
+              <th>Failed</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-run>
+            <tr>
+              <td>
+                <span class="run-id">{{ run.runId }}</span>
+              </td>
+
+              <td>{{ run.startedAt | date: "dd MMM yyyy, HH:mm" }}</td>
+              <td>{{ run.totalBottles }}</td>
+              <td class="success-text">{{ run.passedBottles }}</td>
+              <td class="failure-text">{{ run.failedBottles }}</td>
+
+              <td>
+                <p-tag
+                  [value]="run.status"
+                  [severity]="getRunSeverity(run.status)"
+                >
+                </p-tag>
+              </td>
+
+              <td>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-eye"
+                  class="p-button-rounded p-button-text p-button-secondary"
+                  pTooltip="View run details"
+                  tooltipPosition="top"
+                  (click)="viewRun(run)"
+                ></button>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7">
+                <div class="empty-state">
+                  <i class="pi pi-inbox"></i>
+                  <span>No inspection runs available.</span>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </p-tabPanel>
+
+    <!-- RUN HISTORY TAB -->
+    <p-tabPanel header="Run History" leftIcon="pi pi-history">
+      <div class="section-heading">
+        <div>
+          <h2>Inspection Run History</h2>
+          <p>Search previous runs and inspect their results.</p>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="filter-grid">
+          <div class="form-field">
+            <label for="runSearch">Run ID</label>
+            <input
+              pInputText
+              id="runSearch"
+              [(ngModel)]="runFilter.runId"
+              placeholder="Enter run ID"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="runFromDate">From Date</label>
+            <p-calendar
+              inputId="runFromDate"
+              [(ngModel)]="runFilter.fromDate"
+              dateFormat="dd/mm/yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              placeholder="Select start date"
+            >
+            </p-calendar>
+          </div>
+
+          <div class="form-field">
+            <label for="runToDate">To Date</label>
+            <p-calendar
+              inputId="runToDate"
+              [(ngModel)]="runFilter.toDate"
+              dateFormat="dd/mm/yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              placeholder="Select end date"
+            >
+            </p-calendar>
+          </div>
+
+          <div class="filter-actions">
+            <button
+              pButton
+              type="button"
+              label="Search"
+              icon="pi pi-search"
+              (click)="searchRuns()"
+            ></button>
+
+            <button
+              pButton
+              type="button"
+              icon="pi pi-filter-slash"
+              class="p-button-outlined p-button-secondary"
+              pTooltip="Clear filters"
+              (click)="clearRunFilters()"
+            ></button>
+          </div>
+        </div>
+
+        <p-divider></p-divider>
+
+        <p-table
+          [value]="recentRuns"
+          [loading]="loadingRuns"
+          responsiveLayout="scroll"
+          [paginator]="true"
+          [rows]="10"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Run ID</th>
+              <th>Start Time</th>
+              <th>Duration</th>
+              <th>Total Bottles</th>
+              <th>Pass Rate</th>
+              <th>Status</th>
+              <th>Details</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-run>
+            <tr>
+              <td>{{ run.runId }}</td>
+              <td>{{ run.startedAt | date: "dd MMM yyyy, HH:mm:ss" }}</td>
+              <td>{{ run.duration || "—" }}</td>
+              <td>{{ run.totalBottles }}</td>
+              <td>{{ run.passRate | number: "1.1-1" }}%</td>
+              <td>
+                <p-tag
+                  [value]="run.status"
+                  [severity]="getRunSeverity(run.status)"
+                >
+                </p-tag>
+              </td>
+              <td>
+                <button
+                  pButton
+                  type="button"
+                  label="View"
+                  icon="pi pi-arrow-up-right"
+                  class="p-button-text"
+                  (click)="viewRun(run)"
+                ></button>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7">No matching inspection runs found.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </p-tabPanel>
+
+    <!-- BOTTLE CAPTURES TAB -->
+    <p-tabPanel header="Bottle Captures" leftIcon="pi pi-images">
+      <div class="section-heading">
+        <div>
+          <h2>Bottle Capture Review</h2>
+          <p>
+            Inspect stored images, model predictions, and operator feedback.
+          </p>
+        </div>
+
+        <div class="inline-actions">
+          <button
+            pButton
+            type="button"
+            label="Load Captures"
+            icon="pi pi-refresh"
+            class="p-button-outlined"
+            (click)="loadCaptures()"
+          ></button>
+
+          <button
+            pButton
+            type="button"
+            label="Export Retraining Set"
+            icon="pi pi-download"
+            (click)="exportRetrainingSet()"
+          ></button>
+        </div>
+      </div>
+
+      <div class="capture-toolbar content-card">
+        <div class="form-field">
+          <label for="captureSession">Session</label>
+          <input
+            pInputText
+            id="captureSession"
+            [(ngModel)]="captureFilter.session"
+            placeholder="All sessions"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="captureDataset">Dataset directory</label>
+          <input
+            pInputText
+            id="captureDataset"
+            [(ngModel)]="captureFilter.dataset"
+            placeholder="dataset"
+          />
+        </div>
+
+        <div class="capture-filter-check">
+          <p-checkbox
+            inputId="unreviewedOnly"
+            [(ngModel)]="captureFilter.onlyUnreviewed"
+            [binary]="true"
+          >
+          </p-checkbox>
+          <label for="unreviewedOnly">Unreviewed only</label>
+        </div>
+
+        <button
+          pButton
+          type="button"
+          label="Apply Filters"
+          icon="pi pi-filter"
+          (click)="loadCaptures()"
+        ></button>
+      </div>
+
+      <div class="capture-grid">
+        <div class="capture-card" *ngFor="let capture of captures">
+          <div class="capture-image">
+            <img
+              *ngIf="capture.imageUrl"
+              [src]="capture.imageUrl"
+              [alt]="'Bottle capture ' + capture.stem"
+            />
+
+            <div class="capture-placeholder" *ngIf="!capture.imageUrl">
+              <i class="pi pi-image"></i>
+              <span>Capture preview unavailable</span>
+            </div>
+
+            <p-tag
+              [value]="capture.machineVerdict"
+              [severity]="
+                capture.machineVerdict === 'PASS' ? 'success' : 'danger'
+              "
+              styleClass="capture-verdict"
+            >
+            </p-tag>
+          </div>
+
+          <div class="capture-content">
+            <div class="capture-title-row">
+              <strong>{{ capture.stem }}</strong>
+
+              <p-tag
+                [value]="capture.reviewed ? 'Reviewed' : 'Pending Review'"
+                [severity]="capture.reviewed ? 'info' : 'warning'"
+              >
+              </p-tag>
+            </div>
+
+            <div class="capture-measurements">
+              <div>
+                <span>Fill</span>
+                <strong>{{ capture.fillPercent | number: "1.1-1" }}%</strong>
+              </div>
+
+              <div>
+                <span>Nata</span>
+                <strong>{{ capture.nataPercent | number: "1.1-1" }}%</strong>
+              </div>
+            </div>
+
+            <div class="capture-actions">
+              <button
+                pButton
+                type="button"
+                label="Review"
+                icon="pi pi-eye"
+                class="p-button-outlined"
+                (click)="reviewCapture(capture)"
+              ></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state capture-empty" *ngIf="captures.length === 0">
+          <i class="pi pi-images"></i>
+          <strong>No bottle captures loaded</strong>
+          <span>Load captures to review inspection results.</span>
+        </div>
+      </div>
+    </p-tabPanel>
+
+    <!-- CONFIGURATION TAB -->
+    <p-tabPanel header="Configuration" leftIcon="pi pi-cog">
+      <div class="section-heading">
+        <div>
+          <h2>Inspection Configuration</h2>
+          <p>Manage camera settings and quality thresholds.</p>
+        </div>
+      </div>
+
+      <div class="configuration-grid">
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Camera Settings</h3>
+              <p>Choose the inspection camera source.</p>
+            </div>
+            <i class="pi pi-video"></i>
+          </div>
+
+          <div class="form-field">
+            <label for="cameraSource">Camera Source</label>
+            <p-dropdown
+              inputId="cameraSource"
+              [options]="cameraSources"
+              [(ngModel)]="config.CAMERA_SOURCE"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select camera source"
+            >
+            </p-dropdown>
+          </div>
+
+          <div class="form-field">
+            <label for="usbIndex">USB Camera Index</label>
+            <p-inputNumber
+              inputId="usbIndex"
+              [(ngModel)]="config.USB_CAMERA_INDEX"
+              [min]="0"
+              [max]="32"
+              [showButtons]="true"
+            >
+            </p-inputNumber>
+          </div>
+
+          <div class="form-field">
+            <label for="cameraWidth">Camera Width</label>
+            <p-inputNumber
+              inputId="cameraWidth"
+              [(ngModel)]="config.USB_CAMERA_WIDTH"
+              [min]="320"
+              [max]="7680"
+              [step]="160"
+              [showButtons]="true"
+            >
+            </p-inputNumber>
+          </div>
+
+          <div class="form-field">
+            <label for="cameraHeight">Camera Height</label>
+            <p-inputNumber
+              inputId="cameraHeight"
+              [(ngModel)]="config.USB_CAMERA_HEIGHT"
+              [min]="240"
+              [max]="4320"
+              [step]="120"
+              [showButtons]="true"
+            >
+            </p-inputNumber>
+          </div>
+
+          <div class="form-field checkbox-field">
+            <p-checkbox
+              inputId="rotateFrame"
+              [(ngModel)]="config.ROTATE_FRAME"
+              [binary]="true"
+            >
+            </p-checkbox>
+            <label for="rotateFrame">Rotate frame 90° CCW</label>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Quality Thresholds</h3>
+              <p>Configure bottle pass/fail parameters.</p>
+            </div>
+            <i class="pi pi-sliders-h"></i>
+          </div>
+
+          <div class="form-field">
+            <label for="fillThreshold"> Minimum Fill Score </label>
+            <p-inputNumber
+              inputId="fillThreshold"
+              [(ngModel)]="config.FILL_PASS_MIN"
+              [min]="0"
+              [max]="1"
+              [step]="0.05"
+              [minFractionDigits]="2"
+              [maxFractionDigits]="2"
+            >
+            </p-inputNumber>
+            <small>FILL_PASS_MIN · Range 0–1</small>
+          </div>
+
+          <div class="form-field">
+            <label for="nataThreshold"> Maximum Nata Score </label>
+            <p-inputNumber
+              inputId="nataThreshold"
+              [(ngModel)]="config.NATA_PASS_MAX"
+              [min]="0"
+              [max]="1"
+              [step]="0.05"
+              [minFractionDigits]="2"
+              [maxFractionDigits]="2"
+            >
+            </p-inputNumber>
+            <small>NATA_PASS_MAX · Range 0–1</small>
+          </div>
+
+          <div class="form-field">
+            <label for="datasetDirectory">Dataset Directory</label>
+            <input
+              pInputText
+              id="datasetDirectory"
+              [(ngModel)]="config.DATASET_DIR"
+              placeholder="dataset"
+            />
+          </div>
+
+          <div class="form-field checkbox-field">
+            <p-checkbox
+              inputId="captureEnabled"
+              [(ngModel)]="config.SAVE_BOTTLE_CAPTURES"
+              [binary]="true"
+            >
+            </p-checkbox>
+            <label for="captureEnabled">Enable bottle capture</label>
+          </div>
+
+          <div class="threshold-note">
+            <i class="pi pi-exclamation-triangle"></i>
+            <span>
+              Validate settings before starting production. Configuration
+              changes should be applied by the API and recorded with each
+              captured bottle.
+            </span>
+          </div>
+
+          <button
+            pButton
+            type="button"
+            label="Save Configuration"
+            icon="pi pi-save"
+            [disabled]="inspectionRunning"
+            (click)="saveConfiguration()"
+          ></button>
+        </div>
+      </div>
+    </p-tabPanel>
+
+    <!-- RETRAINING TAB -->
+    <p-tabPanel header="Retraining" leftIcon="pi pi-database">
+      <div class="section-heading">
+        <div>
+          <h2>Retraining Dataset</h2>
+          <p>Prepare reviewed samples for model improvement.</p>
+        </div>
+      </div>
+
+      <div class="retraining-grid">
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Confirmed Samples</span>
+            <div class="metric-icon green">
+              <i class="pi pi-check-circle"></i>
+            </div>
+          </div>
+          <div class="metric-value">{{ retrainingStats.confirmed }}</div>
+          <span class="metric-caption">Correct model predictions</span>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Wrong Predictions</span>
+            <div class="metric-icon red">
+              <i class="pi pi-exclamation-circle"></i>
+            </div>
+          </div>
+          <div class="metric-value">{{ retrainingStats.wrong }}</div>
+          <span class="metric-caption">False passes and false fails</span>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Relabel Required</span>
+            <div class="metric-icon purple">
+              <i class="pi pi-pencil"></i>
+            </div>
+          </div>
+          <div class="metric-value">{{ retrainingStats.relabel }}</div>
+          <span class="metric-caption">Incorrect or poor detection boxes</span>
+        </div>
+      </div>
+
+      <div class="content-card retraining-options">
+        <h3>Export Options</h3>
+        <p>Build a fresh retraining dataset from operator-reviewed captures.</p>
+
+        <div class="form-field checkbox-field">
+          <p-checkbox
+            inputId="includeConfirmed"
+            [(ngModel)]="includeConfirmed"
+            [binary]="true"
+          >
+          </p-checkbox>
+
+          <label for="includeConfirmed"> Include confirmed predictions </label>
+        </div>
+
+        <div class="export-folder-list">
+          <div>
+            <i class="pi pi-folder"></i>
+            <span>confirmed/</span>
+            <small>Optional agreed predictions</small>
+          </div>
+
+          <div>
+            <i class="pi pi-folder"></i>
+            <span>wrong/</span>
+            <small>False passes and false fails</small>
+          </div>
+
+          <div>
+            <i class="pi pi-folder"></i>
+            <span>relabel/</span>
+            <small>Detections requiring annotation correction</small>
+          </div>
+        </div>
+
+        <button
+          pButton
+          type="button"
+          label="Build Retraining Dataset"
+          icon="pi pi-download"
+          (click)="exportRetrainingSet()"
+        ></button>
+      </div>
+    </p-tabPanel>
+  </p-tabView>
+
+  <!-- RUN DETAILS DIALOG -->
+  <p-dialog
+    header="Inspection Run Details"
+    [(visible)]="runDialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: 'min(760px, 95vw)' }"
+  >
+    <ng-container *ngIf="selectedRun as run">
+      <div class="run-details">
+        <div class="run-detail-header">
+          <div>
+            <span class="eyebrow">RUN IDENTIFIER</span>
+            <h3>{{ run.runId }}</h3>
+          </div>
+
+          <p-tag [value]="run.status" [severity]="getRunSeverity(run.status)">
+          </p-tag>
+        </div>
+
+        <div class="run-detail-grid">
+          <div>
+            <span>Started At</span>
+            <strong>
+              {{ run.startedAt | date: "dd MMM yyyy, HH:mm:ss" }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Total Bottles</span>
+            <strong>{{ run.totalBottles }}</strong>
+          </div>
+
+          <div>
+            <span>Passed</span>
+            <strong class="success-text">{{ run.passedBottles }}</strong>
+          </div>
+
+          <div>
+            <span>Failed</span>
+            <strong class="failure-text">{{ run.failedBottles }}</strong>
+          </div>
+        </div>
+
+        <div class="run-detail-actions">
+          <button
+            pButton
+            type="button"
+            label="View Captures"
+            icon="pi pi-images"
+            (click)="openRunCaptures(run)"
+          ></button>
+
+          <button
+            pButton
+            type="button"
+            label="Close"
+            class="p-button-outlined p-button-secondary"
+            (click)="runDialogVisible = false"
+          ></button>
+        </div>
+      </div>
+    </ng-container>
+  </p-dialog>
+
+  <!-- CAPTURE REVIEW DIALOG -->
+  <p-dialog
+    header="Bottle Review"
+    [(visible)]="captureDialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: 'min(1000px, 96vw)' }"
+  >
+    <div *ngIf="selectedCapture" class="review-layout">
+      <div class="review-image-panel">
+        <img
+          *ngIf="selectedCapture.imageUrl"
+          [src]="selectedCapture.imageUrl"
+          [alt]="selectedCapture.stem"
+        />
+
+        <div *ngIf="!selectedCapture.imageUrl" class="empty-state">
+          <i class="pi pi-image"></i>
+          <span>Image unavailable</span>
+        </div>
+      </div>
+
+      <div class="review-details-panel">
+        <span class="eyebrow">MACHINE PREDICTION</span>
+
+        <h3>{{ selectedCapture.stem }}</h3>
+
+        <p-tag
+          [value]="selectedCapture.machineVerdict"
+          [severity]="
+            selectedCapture.machineVerdict === 'PASS' ? 'success' : 'danger'
+          "
+        >
+        </p-tag>
+
+        <div class="review-measurement">
+          <span>Fill Percentage</span>
+          <strong>
+            {{ selectedCapture.fillPercent | number: "1.1-1" }}%
+          </strong>
+        </div>
+
+        <div class="review-measurement">
+          <span>Nata Percentage</span>
+          <strong>
+            {{ selectedCapture.nataPercent | number: "1.1-1" }}%
+          </strong>
+        </div>
+
+        <p-divider></p-divider>
+
+        <div class="form-field">
+          <label for="reviewNotes">Operator Notes</label>
+          <textarea
+            pInputTextarea
+            id="reviewNotes"
+            [(ngModel)]="reviewNotes"
+            rows="3"
+            [autoResize]="true"
+            placeholder="Optional review notes"
+          >
+          </textarea>
+        </div>
+
+        <div class="review-actions">
+          <button
+            pButton
+            type="button"
+            label="Machine Right"
+            icon="pi pi-check"
+            class="p-button-success"
+            (click)="submitCaptureReview(true, false)"
+          ></button>
+
+          <button
+            pButton
+            type="button"
+            label="Machine Wrong"
+            icon="pi pi-times"
+            class="p-button-danger"
+            (click)="submitCaptureReview(false, false)"
+          ></button>
+
+          <button
+            pButton
+            type="button"
+            label="Bad Boxes"
+            icon="pi pi-pencil"
+            class="p-button-warning p-button-outlined"
+            (click)="submitCaptureReview(false, true)"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- GLOBAL LOADING OVERLAY -->
+  <p-toast></p-toast>
+  <p-confirmDialog></p-confirmDialog>
+</div>

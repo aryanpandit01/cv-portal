@@ -1,0 +1,1003 @@
+<div class="camera-diagnostics-page">
+  <!-- =========================
+       PAGE HEADER
+       ========================= -->
+  <div class="page-header" *ngIf="!embedded">
+    <div class="header-left">
+      <div class="header-icon">
+        <i class="pi pi-video"></i>
+      </div>
+
+      <div>
+        <h1>Camera Diagnostics</h1>
+        <p>Validate camera health, image quality, calibration and stability.</p>
+      </div>
+    </div>
+
+    <ng-container *ngTemplateOutlet="apiStatus"></ng-container>
+  </div>
+
+  <div class="embedded-status" *ngIf="embedded">
+    <!-- <app-camera-status-chips label="Shared camera status" [compact]="true"></app-camera-status-chips> -->
+    <ng-container *ngTemplateOutlet="apiStatus"></ng-container>
+  </div>
+
+  <ng-template #apiStatus>
+    <div class="header-status">
+      <div class="api-status" [title]="health?.config_error || ''">
+        <span class="status-dot" [ngClass]="{
+            'dot-bad': apiReachable === false || health?.status === 'config_error',
+            'dot-unknown': apiReachable === null
+          }"></span>
+        <span>{{
+          apiReachable === null ? 'Checking API…'
+            : apiReachable === false ? 'Diagnostics API unreachable'
+            : health?.status === 'ok' ? 'API Healthy' : 'API config error'
+        }}</span>
+      </div>
+
+      <p-tag
+        *ngIf="health"
+        [value]="health.pypylon_available ? 'pypylon ✓' : 'pypylon ✗'"
+        [severity]="health.pypylon_available ? 'success' : 'warning'"
+      ></p-tag>
+      <p-tag
+        *ngIf="health?.shared_camera_status as scs"
+        [value]="scs.enabled ? 'Shared status ✓' : 'Shared status off'"
+        [severity]="scs.enabled ? 'success' : 'warning'"
+        [attr.title]="scs.enabled ? 'Cameras used by the inspection script are reported as busy' : (scs.reason || '')"
+      ></p-tag>
+      <button pButton type="button" icon="pi pi-refresh" class="p-button-text p-button-sm"
+              title="Re-check API" (click)="checkHealth(); refreshDevices()"></button>
+    </div>
+  </ng-template>
+
+  <div class="notice-banner" *ngIf="notice" [ngClass]="'notice-' + notice.kind">
+    <i class="pi" [ngClass]="notice.kind === 'success' ? 'pi-check-circle' : notice.kind === 'info' ? 'pi-info-circle' : 'pi-exclamation-triangle'"></i>
+    <span>{{ notice.text }}</span>
+    <button type="button" class="banner-close" (click)="notice = null" aria-label="Dismiss">×</button>
+  </div>
+
+  <!-- =========================
+       MAIN TABS
+       ========================= -->
+  <p-tabView [(activeIndex)]="activeTabIndex" styleClass="diagnostics-tabs">
+    <!-- =====================================================
+         RUN CHECKS
+         ===================================================== -->
+    <p-tabPanel header="Run Checks">
+      <div class="tab-content">
+        <!-- =========================
+             CAMERA CONFIGURATION
+             ========================= -->
+        <p-card styleClass="diagnostic-card">
+          <div class="card-heading">
+            <div>
+              <h2>Camera Configuration</h2>
+              <p>Select the camera source and device to diagnose.</p>
+            </div>
+
+            <i class="pi pi-cog heading-icon"></i>
+          </div>
+
+          <p-divider></p-divider>
+
+          <div class="form-grid">
+            <!-- Source -->
+            <div class="form-field">
+              <label for="camera-source"> Source </label>
+
+              <p-dropdown
+                inputId="camera-source"
+                (onChange)="onSourceChange()"
+                [options]="sourceOptions"
+                [(ngModel)]="source"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select source"
+                styleClass="full-width"
+              >
+              </p-dropdown>
+            </div>
+
+            <!-- Device -->
+            <div class="form-field">
+              <label for="camera-device"> Device </label>
+
+              <p-dropdown
+                inputId="camera-device"
+                [options]="deviceOptions"
+                [(ngModel)]="device"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select camera"
+                styleClass="full-width"
+              >
+              </p-dropdown>
+            </div>
+          </div>
+
+          <!-- =========================
+               ADVANCED SETTINGS
+               ========================= -->
+          <div class="advanced-section">
+            <button
+              type="button"
+              class="advanced-toggle"
+              (click)="showAdvanced = !showAdvanced"
+            >
+              <i
+                class="pi"
+                [ngClass]="
+                  showAdvanced ? 'pi-chevron-down' : 'pi-chevron-right'
+                "
+              >
+              </i>
+
+              <span>Advanced settings</span>
+            </button>
+
+            <div class="advanced-content" *ngIf="showAdvanced">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="warmup-frames"> Warm-up frames </label>
+
+                  <p-inputNumber
+                    inputId="warmup-frames"
+                    [(ngModel)]="warmupFrames"
+                    [min]="0"
+                    [max]="100"
+                    [showButtons]="true"
+                    buttonLayout="horizontal"
+                    incrementButtonIcon="pi pi-plus"
+                    decrementButtonIcon="pi pi-minus"
+                    styleClass="full-width"
+                  >
+                  </p-inputNumber>
+
+                  <small> Frames captured before diagnostics begin. </small>
+                </div>
+
+                <div class="form-field">
+                  <label for="warmup-seconds"> Warm-up delay </label>
+
+                  <p-inputNumber
+                    inputId="warmup-seconds"
+                    [(ngModel)]="warmupSeconds"
+                    [min]="0"
+                    [max]="30"
+                    [step]="0.5"
+                    [showButtons]="true"
+                    buttonLayout="horizontal"
+                    incrementButtonIcon="pi pi-plus"
+                    decrementButtonIcon="pi pi-minus"
+                    suffix=" sec"
+                    styleClass="full-width"
+                  >
+                  </p-inputNumber>
+
+                  <small>
+                    Delay between camera initialization and checks.
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =========================
+               CAMERA STATUS
+               ========================= -->
+          <div class="camera-status-row">
+            <div class="status-label">
+              <i class="pi pi-camera"></i>
+              Camera status
+            </div>
+
+            <div class="status-tags">
+              <p-tag
+                *ngFor="let t of deviceStatusTags"
+                [value]="t.label"
+                [severity]="t.severity"
+                [attr.title]="t.title"
+              ></p-tag>
+              <button pButton type="button" icon="pi pi-refresh" class="p-button-text p-button-sm"
+                      title="Refresh cameras" [disabled]="loadingDevices" (click)="refreshDevices()"></button>
+            </div>
+          </div>
+          <div class="busy-banner" *ngIf="selectedBusyBy">
+            <i class="pi pi-lock"></i>
+            <span>{{ selectedBusyText }}</span>
+          </div>
+        </p-card>
+
+        <!-- =========================
+             CHECK SELECTION
+             ========================= -->
+        <p-card styleClass="diagnostic-card">
+          <div class="card-heading">
+            <div>
+              <h2>Diagnostic Checks</h2>
+              <p>Select the checks you want to run against the camera.</p>
+            </div>
+
+            <i class="pi pi-list-check heading-icon"></i>
+          </div>
+
+          <div class="check-actions">
+            <button
+              pButton
+              type="button"
+              label="Select all"
+              icon="pi pi-check-square"
+              class="p-button-text p-button-sm"
+              (click)="selectAllChecks()"
+            ></button>
+
+            <button
+              pButton
+              type="button"
+              label="Server defaults"
+              icon="pi pi-refresh"
+              class="p-button-text p-button-sm"
+              (click)="serverDefaults()"
+            ></button>
+          </div>
+
+          <p-divider></p-divider>
+
+          <div class="checks-grid">
+            <!-- Focus -->
+            <div class="check-item">
+              <p-checkbox
+                inputId="check-focus"
+                [(ngModel)]="checks.focus"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="check-focus">
+                <span class="check-title">Focus</span>
+                <span class="check-description">
+                  Detect focus sharpness and image clarity.
+                </span>
+              </label>
+            </div>
+
+            <!-- Brightness -->
+            <div class="check-item">
+              <p-checkbox
+                inputId="check-brightness"
+                [(ngModel)]="checks.brightness"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="check-brightness">
+                <span class="check-title">Brightness</span>
+                <span class="check-description">
+                  Verify image exposure and brightness levels.
+                </span>
+              </label>
+            </div>
+
+            <!-- Contrast -->
+            <div class="check-item">
+              <p-checkbox
+                inputId="check-contrast"
+                [(ngModel)]="checks.contrast"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="check-contrast">
+                <span class="check-title">Contrast</span>
+                <span class="check-description">
+                  Measure image contrast and dynamic range.
+                </span>
+              </label>
+            </div>
+
+            <!-- Contamination -->
+            <div class="check-item">
+              <p-checkbox
+                inputId="check-contamination"
+                [(ngModel)]="checks.contamination"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="check-contamination">
+                <span class="check-title">Contamination</span>
+                <span class="check-description">
+                  Detect dust, particles and sensor contamination.
+                </span>
+              </label>
+            </div>
+
+            <!-- Calibration -->
+            <div class="check-item">
+              <p-checkbox
+                inputId="check-calibration"
+                [(ngModel)]="checks.calibration"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="check-calibration">
+                <span class="check-title">Calibration</span>
+                <span class="check-description">
+                  Validate camera calibration parameters.
+                </span>
+              </label>
+            </div>
+
+            <!-- Stability -->
+            <div class="check-item">
+              <p-checkbox
+                inputId="check-stability"
+                [(ngModel)]="checks.stability"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="check-stability">
+                <span class="check-title">Stability</span>
+                <span class="check-description">
+                  Check frame consistency across captures.
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- =========================
+               CHECK OPTIONS
+               ========================= -->
+          <div class="run-options">
+            <div class="option-field">
+              <label for="frames-to-capture"> Frames to capture </label>
+
+              <p-inputNumber
+                inputId="frames-to-capture"
+                [(ngModel)]="framesToCapture"
+                [min]="1"
+                [max]="50"
+                [showButtons]="true"
+                buttonLayout="horizontal"
+                incrementButtonIcon="pi pi-plus"
+                decrementButtonIcon="pi pi-minus"
+                styleClass="frames-input"
+              >
+              </p-inputNumber>
+            </div>
+
+            <div class="golden-reference-option">
+              <p-checkbox
+                inputId="use-golden"
+                [(ngModel)]="useGoldenReferences"
+                [binary]="true"
+              >
+              </p-checkbox>
+
+              <label for="use-golden">
+                <span>Use golden references</span>
+                <small>
+                  Compare results against approved reference images.
+                </small>
+              </label>
+            </div>
+          </div>
+
+          <!-- =========================
+               RUN BUTTON
+               ========================= -->
+          <div class="card-footer">
+            <div class="footer-info">
+              <i class="pi pi-info-circle"></i>
+
+              <span> {{ selectedCheckCount }} diagnostic checks selected </span>
+            </div>
+
+            <button
+              pButton
+              type="button"
+              [label]="runningChecks ? 'Running…' : 'Run checks'"
+              [icon]="runningChecks ? 'pi pi-spin pi-spinner' : 'pi pi-play'"
+              class="run-button"
+              [disabled]="selectedCheckCount === 0 || runningChecks || !!selectedBusyBy || !deviceOptions.length"
+              (click)="runChecks()"
+            ></button>
+          </div>
+        </p-card>
+      </div>
+    </p-tabPanel>
+
+
+
+    <!-- =====================================================
+     GOLDEN REFERENCES
+     ===================================================== -->
+    <p-tabPanel header="Golden References">
+      <div class="tab-content golden-reference-content">
+        <!-- CAMERA SOURCE / DEVICE -->
+        <p-card styleClass="diagnostic-card golden-camera-card">
+          <div class="golden-camera-grid">
+            <div class="golden-field">
+              <label for="golden-source">Source</label>
+              <p-dropdown
+                inputId="golden-source"
+                (onChange)="onSourceChange()"
+                [options]="sourceOptions"
+                [(ngModel)]="source"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select source"
+                styleClass="golden-dropdown"
+              ></p-dropdown>
+            </div>
+
+            <div class="golden-field golden-device-field">
+              <label for="golden-device">Device</label>
+              <p-dropdown
+                inputId="golden-device"
+                [options]="deviceOptions"
+                [(ngModel)]="device"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select camera"
+                styleClass="golden-dropdown"
+              ></p-dropdown>
+            </div>
+
+            <div class="golden-refresh-wrapper">
+              <button
+                pButton
+                type="button"
+                label="Refresh"
+                icon="pi pi-refresh"
+                class="p-button-outlined golden-refresh-button"
+                (click)="refreshDevices()"
+              ></button>
+            </div>
+
+            <div class="golden-camera-status">
+              <p-tag *ngFor="let t of deviceStatusTags" [value]="t.label" [severity]="t.severity"
+                     [attr.title]="t.title"></p-tag>
+            </div>
+          </div>
+
+          <div class="busy-banner" *ngIf="selectedBusyBy && !wizardSessionId">
+            <i class="pi pi-lock"></i>
+            <span>{{ selectedBusyText }}</span>
+          </div>
+
+          <!-- ADVANCED WARM-UP -->
+          <div class="golden-advanced">
+            <button
+              type="button"
+              class="golden-advanced-toggle"
+              (click)="showGoldenAdvanced = !showGoldenAdvanced"
+              [attr.aria-expanded]="showGoldenAdvanced"
+            >
+              <i
+                class="pi"
+                [ngClass]="
+                  showGoldenAdvanced ? 'pi-chevron-down' : 'pi-chevron-right'
+                "
+              ></i>
+              <span>Advanced: warm-up</span>
+            </button>
+
+            <div class="golden-advanced-content" *ngIf="showGoldenAdvanced">
+              <div class="golden-warmup-grid">
+                <div class="golden-field">
+                  <label for="golden-warmup-frames">Warm-up frames</label>
+                  <p-inputNumber
+                    inputId="golden-warmup-frames"
+                    [(ngModel)]="warmupFrames"
+                    [min]="0"
+                    [max]="100"
+                    [showButtons]="false"
+                    styleClass="golden-number-input"
+                  ></p-inputNumber>
+                </div>
+
+                <div class="golden-field">
+                  <label for="golden-warmup-seconds">Warm-up seconds</label>
+                  <p-inputNumber
+                    inputId="golden-warmup-seconds"
+                    [(ngModel)]="warmupSeconds"
+                    [min]="0"
+                    [max]="30"
+                    [step]="0.5"
+                    [showButtons]="false"
+                    styleClass="golden-number-input"
+                  ></p-inputNumber>
+                </div>
+              </div>
+            </div>
+          </div>
+        </p-card>
+
+        <!-- GOLDEN REFERENCE STATUS -->
+        <p-card styleClass="diagnostic-card golden-status-card">
+          <div class="golden-section-heading">
+            <h2>Golden reference status</h2>
+
+            <button
+              pButton
+              type="button"
+              label="Refresh"
+              icon="pi pi-refresh"
+              class="p-button-outlined golden-small-refresh"
+              (click)="refreshGoldenReferences()"
+            ></button>
+          </div>
+
+          <div class="golden-status-grid">
+            <div
+              class="golden-status-item"
+              *ngFor="let g of goldenCards"
+              [ngClass]="g.present && !g.warn ? 'status-present' : 'status-missing'"
+            >
+              <div class="golden-status-top">
+                <h3>{{ g.title }}</h3>
+                <span class="golden-status-badge" [ngClass]="g.present && !g.warn ? 'present' : 'missing'">
+                  <i class="pi" [ngClass]="g.present && !g.warn ? 'pi-circle-fill' : 'pi-exclamation-triangle'"></i>
+                  {{ g.present ? (g.warn ? "Check" : "Present") : "Missing" }}
+                </span>
+              </div>
+              <p *ngFor="let line of g.lines">{{ line }}</p>
+              <code>{{ g.path }}</code>
+            </div>
+            <div class="golden-status-item status-missing" *ngIf="!goldenCards.length">
+              <p>Golden reference status not loaded yet.</p>
+            </div>
+          </div>
+
+          <div class="golden-result" *ngIf="goldenResult" [ngClass]="goldenResult.ok ? 'result-ok' : 'result-warn'">
+            <strong>{{ goldenResult.title }}</strong>
+            <div *ngFor="let line of goldenResult.lines">{{ line }}</div>
+          </div>
+        </p-card>
+
+        <!-- INTERACTIVE CAPTURE WIZARD -->
+        <p-card styleClass="diagnostic-card golden-capture-card">
+          <div class="golden-section-heading">
+            <div>
+              <h2>Interactive capture wizard</h2>
+              <p>
+                Recommended for calibration. Move one capture at a time so you
+                can change the board's distance between shots.
+              </p>
+            </div>
+          </div>
+
+          <div class="golden-capture-form">
+            <div class="golden-field">
+              <label for="golden-wizard-kind">Kind</label>
+
+              <p-dropdown
+                inputId="golden-wizard-kind"
+                [options]="goldenCaptureKinds"
+                [(ngModel)]="goldenWizardKind"
+                optionLabel="label"
+                optionValue="value"
+                styleClass="golden-dropdown"
+              ></p-dropdown>
+            </div>
+
+            <div class="golden-field golden-frame-field">
+              <label for="golden-wizard-frames">Frames to capture (1–50)</label>
+
+              <p-inputNumber
+                inputId="golden-wizard-frames"
+                [(ngModel)]="goldenWizardFrames"
+                [min]="1"
+                [max]="50"
+                [showButtons]="false"
+                styleClass="golden-number-input"
+              ></p-inputNumber>
+            </div>
+          </div>
+
+          <div class="golden-instruction">
+            <i class="pi pi-info-circle"></i>
+
+            <span>
+              Show the chessboard. Between captures change its distance a lot:
+              fill most of the frame, then about a quarter of it. Changing only
+              the tilt is not enough.
+            </span>
+          </div>
+
+          <div class="wizard-live" *ngIf="wizardSessionId">
+            <div class="wizard-preview">
+              <img *ngIf="wizardPreview; else previewWait" [src]="wizardPreview" alt="Live preview" />
+              <ng-template #previewWait><div class="preview-wait"><i class="pi pi-spin pi-spinner"></i></div></ng-template>
+            </div>
+            <div class="wizard-side">
+              <div class="wizard-count">{{ wizardCaptured }} / {{ wizardMax }} captured</div>
+              <p-tag
+                *ngIf="wizardChessboard !== null"
+                [value]="wizardChessboard ? 'Chessboard found' : 'No chessboard in view'"
+                [severity]="wizardChessboard ? 'success' : 'warning'"
+              ></p-tag>
+              <small>Session ends after 5 minutes without activity.</small>
+            </div>
+          </div>
+
+          <div class="golden-capture-footer">
+            <button
+              *ngIf="!wizardSessionId"
+              pButton
+              type="button"
+              [label]="goldenWizardRunning ? 'Opening camera…' : 'Start session'"
+              icon="pi pi-play"
+              class="run-button"
+              [disabled]="goldenWizardRunning || !!selectedBusyBy || !deviceOptions.length"
+              (click)="startGoldenCaptureSession()"
+            ></button>
+
+            <ng-container *ngIf="wizardSessionId">
+              <button pButton type="button" label="Capture frame" icon="pi pi-camera" class="run-button"
+                      [disabled]="wizardBusy || wizardCaptured >= wizardMax" (click)="captureGoldenFrame()"></button>
+              <button pButton type="button" label="Finish & save" icon="pi pi-check"
+                      class="p-button-outlined golden-stop-button" [disabled]="wizardBusy || wizardCaptured === 0"
+                      (click)="finishGoldenCaptureSession()"></button>
+              <button pButton type="button" label="Cancel" icon="pi pi-times"
+                      class="p-button-outlined golden-stop-button" [disabled]="wizardBusy"
+                      (click)="stopGoldenCaptureSession()"></button>
+            </ng-container>
+          </div>
+        </p-card>
+
+        <!-- QUICK CAPTURE -->
+        <p-card styleClass="diagnostic-card golden-capture-card">
+          <div class="golden-section-heading">
+            <div>
+              <h2>Quick capture (burst)</h2>
+              <p>
+                Grabs frames back-to-back and averages them. For calibration or
+                all, use the wizard above: a burst can't vary the board's
+                distance.
+              </p>
+            </div>
+          </div>
+
+          <div class="golden-burst-form">
+            <div class="golden-field">
+              <label for="golden-burst-kind">Kind</label>
+
+              <p-dropdown
+                inputId="golden-burst-kind"
+                [options]="goldenCaptureKinds"
+                [(ngModel)]="goldenBurstKind"
+                optionLabel="label"
+                optionValue="value"
+                styleClass="golden-dropdown"
+              ></p-dropdown>
+            </div>
+
+            <div class="golden-field golden-burst-frame-field">
+              <label for="golden-burst-frames">Frames (1–50)</label>
+
+              <p-inputNumber
+                inputId="golden-burst-frames"
+                [(ngModel)]="goldenBurstFrames"
+                [min]="1"
+                [max]="50"
+                [showButtons]="false"
+                styleClass="golden-number-input"
+              ></p-inputNumber>
+            </div>
+
+            <div class="golden-save-option">
+              <p-checkbox
+                inputId="golden-save-raw"
+                [(ngModel)]="saveGoldenRawSamples"
+                [binary]="true"
+              ></p-checkbox>
+
+              <label for="golden-save-raw">Save raw samples</label>
+            </div>
+          </div>
+
+          <div class="golden-capture-footer">
+            <button
+              pButton
+              type="button"
+              [label]="goldenBurstRunning ? 'Capturing…' : 'Run quick capture'"
+              [icon]="goldenBurstRunning ? 'pi pi-spin pi-spinner' : 'pi pi-camera'"
+              class="run-button"
+              [disabled]="goldenBurstRunning || !!selectedBusyBy || !!wizardSessionId || !deviceOptions.length"
+              (click)="runGoldenQuickCapture()"
+            ></button>
+          </div>
+        </p-card>
+      </div>
+    </p-tabPanel>
+
+    <!-- =====================================================
+     REPORTS
+     ===================================================== -->
+    <p-tabPanel header="Reports">
+      <div class="tab-content reports-content">
+        <!-- =========================
+         REPORTS LIST
+         ========================= -->
+        <ng-container *ngIf="!selectedReport; else reportDetails">
+          <p-card styleClass="diagnostic-card reports-list-card">
+            <div class="reports-toolbar">
+              <div>
+                <h2>Diagnostic Reports ({{ totalReports }})</h2>
+                <p>
+                  Review camera health, image quality and historical diagnostic
+                  results.
+                </p>
+              </div>
+
+              <div class="reports-toolbar-actions">
+                <div class="reports-page-size">
+                  <label for="reports-page-size">Per page</label>
+                  <p-dropdown
+                    inputId="reports-page-size"
+                    [options]="reportPageSizeOptions"
+                    [(ngModel)]="reportsPageSize"
+                    optionLabel="label"
+                    optionValue="value"
+                    (onChange)="changeReportsPageSize()"
+                    styleClass="reports-page-dropdown"
+                  ></p-dropdown>
+                </div>
+
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-refresh"
+                  class="p-button-outlined reports-refresh-button"
+                  aria-label="Refresh reports"
+                  (click)="refreshReports()"
+                ></button>
+              </div>
+            </div>
+
+            <div class="reports-table-wrapper">
+              <table class="reports-table">
+                <thead>
+                  <tr>
+                    <th>TIME</th>
+                    <th class="reports-score-column">SCORE</th>
+                    <th>STATUS</th>
+                    <th>ID</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <tr
+                    *ngFor="let report of paginatedReports"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="'Open report ' + report.id"
+                    (click)="openReport(report)"
+                    (keydown.enter)="openReport(report)"
+                    (keydown.space)="
+                      openReport(report); $event.preventDefault()
+                    "
+                  >
+                    <td class="reports-time">
+                      {{ report.time }}
+                    </td>
+
+                    <td class="reports-score-column reports-score">
+                      {{ report.score !== null ? (report.score | number: "1.1-1") : "—" }}
+                    </td>
+
+                    <td>
+                      <span
+                        class="report-status"
+                        [ngClass]="statusClass(report.status)"
+                      >
+                        <i class="pi" [ngClass]="statusIcon(report.status)"></i>
+                        {{ report.status }}
+                      </span>
+                    </td>
+
+                    <td class="reports-id">
+                      {{ report.id }}
+                    </td>
+                  </tr>
+
+                  <tr *ngIf="paginatedReports.length === 0">
+                    <td colspan="4" class="reports-empty">
+                      {{ loadingReports ? "Loading…" : "No reports yet. Run checks or analyze an image." }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="reports-pagination">
+              <button
+                pButton
+                type="button"
+                label="← Prev"
+                class="p-button-outlined reports-page-button"
+                [disabled]="reportsPage === 0"
+                (click)="changeReportsPage(-1)"
+              ></button>
+
+              <span>
+                Page {{ reportsPage + 1 }} of {{ totalReportPages }}
+              </span>
+
+              <button
+                pButton
+                type="button"
+                label="Next →"
+                class="p-button-outlined reports-page-button"
+                [disabled]="reportsPage + 1 >= totalReportPages"
+                (click)="changeReportsPage(1)"
+              ></button>
+            </div>
+          </p-card>
+        </ng-container>
+
+        <!-- =========================
+         SELECTED REPORT DETAILS
+         ========================= -->
+        <ng-template #reportDetails>
+          <ng-container *ngIf="selectedReport as report">
+            <div class="report-detail-toolbar">
+              <button
+                pButton
+                type="button"
+                label="Back to reports"
+                icon="pi pi-arrow-left"
+                class="p-button-outlined report-back-button"
+                (click)="closeReport()"
+              ></button>
+
+              <div class="report-detail-heading">
+                <span class="report-detail-label">Diagnostic report</span>
+                <code>{{ report.id }}</code>
+              </div>
+
+              <button
+                pButton
+                type="button"
+                icon="pi pi-download"
+                label="Download JSON"
+                class="p-button-outlined report-download-button"
+                (click)="downloadReport(report)"
+              ></button>
+            </div>
+
+            <!-- COMPOSITE RESULT -->
+            <p-card styleClass="diagnostic-card report-composite-card">
+              <div class="report-composite-layout">
+                <div class="report-composite-score">
+                  <h3>Composite result</h3>
+
+                  <div class="report-score-gauge" [style.background]="gaugeBackground">
+                    <div class="report-gauge-center">
+                      <strong>{{ report.score !== null ? (report.score | number: "1.1-1") : "—" }}</strong>
+                      <span>/ 100</span>
+                    </div>
+                  </div>
+
+                  <span class="report-status" [ngClass]="statusClass(report.status)">
+                    <i class="pi" [ngClass]="statusIcon(report.status)"></i>
+                    {{ report.status }}
+                  </span>
+                </div>
+
+                <div class="report-composite-meta">
+                  <div class="report-meta-row">
+                    <span>Captured</span>
+                    <strong>{{ report.time }}</strong>
+                  </div>
+
+                  <div class="report-meta-row">
+                    <span>Report</span>
+                    <code>{{ report.id }}</code>
+                  </div>
+
+                  <div class="report-meta-row">
+                    <span>Checks</span>
+                    <strong>{{ reportChecksText }}</strong>
+                  </div>
+
+                  <div class="report-meta-row" *ngIf="report.warnings.length">
+                    <span>Warnings</span>
+                    <strong>{{ report.warnings.join(" ") }}</strong>
+                  </div>
+                </div>
+
+                <!-- Analysed frame + contamination blocks -->
+                <div class="report-image-column">
+                  <div class="report-image-real" *ngIf="report.frameSrc; else noFrame">
+                    <img [src]="report.frameSrc" alt="Analysed frame" (load)="onReportImageLoad($event)" />
+                    <svg
+                      *ngIf="showContaminationBlocks && imageSize.w && blobBoxes.length"
+                      [attr.viewBox]="'0 0 ' + imageSize.w + ' ' + imageSize.h"
+                      preserveAspectRatio="none"
+                    >
+                      <rect *ngFor="let b of blobBoxes" [attr.x]="b[0]" [attr.y]="b[1]" [attr.width]="b[2]"
+                            [attr.height]="b[3]" class="blob-rect"></rect>
+                    </svg>
+                  </div>
+                  <ng-template #noFrame>
+                    <div class="report-image-missing">No frame saved with this report</div>
+                  </ng-template>
+
+                  <label class="report-contamination-toggle" *ngIf="blobBoxes.length">
+                    <p-checkbox
+                      [(ngModel)]="showContaminationBlocks"
+                      [binary]="true"
+                    ></p-checkbox>
+                    <span>Show contamination blocks ({{ blobBoxes.length }})</span>
+                  </label>
+                </div>
+              </div>
+            </p-card>
+
+            <!-- METRIC CARDS -->
+            <div class="report-metrics-grid">
+              <p-card styleClass="diagnostic-card report-metric-card" *ngFor="let m of reportModules">
+                <div class="report-metric-heading">
+                  <h3>{{ m.label }}</h3>
+                  <span class="report-status" [ngClass]="statusClass(m.status)">{{ m.status }}</span>
+                </div>
+
+                <div class="report-metric-row" *ngFor="let r of m.metrics">
+                  <span>{{ r.label }}</span>
+                  <strong>{{ r.value }}</strong>
+                </div>
+
+                <ng-container *ngIf="m.grid">
+                  <p class="report-heatmap-title">{{ m.grid.title }}</p>
+                  <div class="report-heatmap" [style.grid-template-columns]="'repeat(' + m.grid.cols + ', minmax(0, 1fr))'">
+                    <span *ngFor="let c of m.grid.cells" [style.background]="cellColor(c.level)">{{ c.text }}</span>
+                  </div>
+                  <div class="report-heatmap-legend">
+                    <span>low</span><span></span><span>high</span>
+                  </div>
+                </ng-container>
+
+                <p class="report-flag" *ngFor="let f of m.flags"><i class="pi pi-info-circle"></i> {{ f }}</p>
+              </p-card>
+            </div>
+
+            <!-- SCORE BREAKDOWN -->
+            <p-card styleClass="diagnostic-card report-breakdown-card">
+              <h3 class="report-breakdown-title">Score breakdown</h3>
+
+              <div class="report-breakdown-wrapper">
+                <table class="report-breakdown-table">
+                  <thead>
+                    <tr>
+                      <th>MODULE</th>
+                      <th>WEIGHT</th>
+                      <th>SCORE</th>
+                      <th>STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let m of reportModules">
+                      <td>{{ m.label }}</td>
+                      <td>{{ m.weight !== null ? (m.weight | number: "1.2-2") : "—" }}</td>
+                      <td>{{ m.score !== null ? (m.score | number: "1.1-1") : "—" }}</td>
+                      <td>
+                        <span class="report-status" [ngClass]="statusClass(m.status)">{{ m.status }}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </p-card>
+          </ng-container>
+        </ng-template>
+      </div>
+    </p-tabPanel>
+  </p-tabView>
+</div>

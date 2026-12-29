@@ -1,0 +1,930 @@
+<div class="drift-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Drift Detection &amp; Shadow Mode</h1>
+      <p>
+        Monitor model performance, compare predictions, and detect changes
+        against your golden baseline.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <p-button
+        label="Check API"
+        icon="pi pi-refresh"
+        [outlined]="true"
+        (onClick)="checkHealth()"
+      ></p-button>
+    </div>
+  </div>
+
+  <!-- API Status -->
+  <p-message
+    *ngIf="apiOnline"
+    severity="success"
+    text="Monitoring API is connected."
+  ></p-message>
+
+  <p-message
+    *ngIf="!apiOnline"
+    severity="error"
+    text="Monitoring API is unavailable. Check that the backend is running."
+  ></p-message>
+
+  <!-- Navigation Panels -->
+  <div class="panel-navigation">
+    <button
+      *ngFor="let panel of panels"
+      type="button"
+      class="panel-nav-button"
+      [class.active]="activePanel === panel.value"
+      (click)="setActivePanel(panel.value)"
+    >
+      <i [class]="panel.icon"></i>
+      <span>{{ panel.label }}</span>
+    </button>
+  </div>
+
+  <!-- ====================================================== -->
+  <!-- OVERVIEW -->
+  <!-- ====================================================== -->
+  <section *ngIf="activePanel === 'overview'" class="panel-content">
+    <div class="section-heading">
+      <div>
+        <h2>Overview</h2>
+        <p>API status and recent monitoring activity.</p>
+      </div>
+    </div>
+
+    <div class="overview-grid">
+      <div class="overview-card">
+        <div class="overview-card-icon">
+          <i class="pi pi-server"></i>
+        </div>
+        <div>
+          <span class="overview-label">API Status</span>
+          <h3>{{ apiOnline ? "Online" : "Offline" }}</h3>
+          <p>{{ apiStatus || "No health check performed yet." }}</p>
+        </div>
+      </div>
+
+      <div class="overview-card">
+        <div class="overview-card-icon">
+          <i class="pi pi-tags"></i>
+        </div>
+        <div>
+          <span class="overview-label">Extracted Classes</span>
+          <h3>{{ (classes | keyvalue).length }}</h3>
+          <p>Classes available from the dataset.</p>
+        </div>
+      </div>
+
+      <div class="overview-card">
+        <div class="overview-card-icon">
+          <i class="pi pi-chart-line"></i>
+        </div>
+        <div>
+          <span class="overview-label">Drift Status</span>
+          <h3>
+            {{
+              driftReport
+                ? hasDrift
+                  ? "Drift Detected"
+                  : "No Drift"
+                : "Not Run"
+            }}
+          </h3>
+          <p>Based on the most recent drift check.</p>
+        </div>
+      </div>
+
+      <div class="overview-card">
+        <div class="overview-card-icon">
+          <i class="pi pi-clone"></i>
+        </div>
+        <div>
+          <span class="overview-label">Shadow Comparison</span>
+          <h3>{{ shadowReport ? "Completed" : "Not Run" }}</h3>
+          <p>Compare predictions from old and new models.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="overview-actions">
+      <p-card>
+        <ng-template pTemplate="title">Golden Sample</ng-template>
+        <ng-template pTemplate="content">
+          <p>
+            Create a baseline dataset or camera sample for future comparisons.
+          </p>
+          <p-button
+            label="Build Golden Sample"
+            icon="pi pi-database"
+            (onClick)="setActivePanel('golden-sample')"
+          ></p-button>
+        </ng-template>
+      </p-card>
+
+      <p-card>
+        <ng-template pTemplate="title">Drift Detection</ng-template>
+        <ng-template pTemplate="content">
+          <p>Compare current observations against your golden sample.</p>
+          <p-button
+            label="Run Drift Check"
+            icon="pi pi-chart-line"
+            (onClick)="setActivePanel('drift-detection')"
+          ></p-button>
+        </ng-template>
+      </p-card>
+
+      <p-card>
+        <ng-template pTemplate="title">Shadow Mode</ng-template>
+        <ng-template pTemplate="content">
+          <p>
+            Compare predictions from an existing model and a candidate model.
+          </p>
+          <p-button
+            label="Compare Models"
+            icon="pi pi-clone"
+            (onClick)="setActivePanel('shadow-mode')"
+          ></p-button>
+        </ng-template>
+      </p-card>
+    </div>
+  </section>
+
+  <!-- ====================================================== -->
+  <!-- GOLDEN SAMPLE -->
+  <!-- ====================================================== -->
+  <section *ngIf="activePanel === 'golden-sample'" class="panel-content">
+    <div class="section-heading">
+      <div>
+        <h2>Golden Sample</h2>
+        <p>
+          Create a reference dataset using a folder of images or a camera
+          source.
+        </p>
+      </div>
+    </div>
+
+    <p-card>
+      <ng-template pTemplate="title">Golden Sample Configuration</ng-template>
+      <ng-template pTemplate="content">
+        <form
+          [formGroup]="goldenSampleForm"
+          (ngSubmit)="buildGoldenSample()"
+          class="configuration-form"
+        >
+          <div class="form-grid">
+            <div class="form-field full-width">
+              <label for="golden-weights">Model Weights Path</label>
+              <input
+                id="golden-weights"
+                pInputText
+                type="text"
+                formControlName="weights"
+                placeholder="/path/to/model.pt"
+              />
+              <small>Path to the model weights file.</small>
+            </div>
+
+            <div class="form-field">
+              <label for="golden-source-mode">Input Source</label>
+              <p-dropdown
+                inputId="golden-source-mode"
+                [options]="[
+                  { label: 'Image Folder', value: 'folder' },
+                  { label: 'Camera', value: 'camera' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="sourceMode"
+                placeholder="Select source"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <ng-container
+              *ngIf="goldenSampleForm.get('sourceMode')?.value === 'folder'"
+            >
+              <div class="form-field">
+                <label for="golden-images-dir">Images Directory</label>
+                <input
+                  id="golden-images-dir"
+                  pInputText
+                  type="text"
+                  formControlName="images_dir"
+                  placeholder="/data/golden/images"
+                />
+              </div>
+            </ng-container>
+
+            <ng-container
+              *ngIf="goldenSampleForm.get('sourceMode')?.value === 'camera'"
+            >
+              <div class="form-field">
+                <label for="golden-camera-source">Camera Source</label>
+                <input
+                  id="golden-camera-source"
+                  pInputText
+                  type="text"
+                  formControlName="camera_source"
+                  placeholder="0 or camera stream URL"
+                />
+              </div>
+            </ng-container>
+
+            <div class="form-field">
+              <label for="golden-pixel-format">Pixel Format</label>
+              <p-dropdown
+                inputId="golden-pixel-format"
+                [options]="[
+                  { label: 'BGR', value: 'BGR' },
+                  { label: 'RGB', value: 'RGB' },
+                  { label: 'Grayscale', value: 'GRAY' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="pixel_format"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <div class="form-field">
+              <label for="golden-rotate">Rotation</label>
+              <p-dropdown
+                inputId="golden-rotate"
+                [options]="[
+                  { label: '0°', value: 0 },
+                  { label: '90°', value: 90 },
+                  { label: '180°', value: 180 },
+                  { label: '270°', value: 270 },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="rotate"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <div class="form-field">
+              <label for="golden-num-frames">Number of Frames</label>
+              <p-inputNumber
+                inputId="golden-num-frames"
+                formControlName="num_frames"
+                [min]="1"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field">
+              <label for="golden-every-n">Process Every N Frames</label>
+              <p-inputNumber
+                inputId="golden-every-n"
+                formControlName="every_n"
+                [min]="1"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field">
+              <label for="golden-warmup-frames">Warmup Frames</label>
+              <p-inputNumber
+                inputId="golden-warmup-frames"
+                formControlName="warmup_frames"
+                [min]="0"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field full-width">
+              <label for="golden-out-dir">Output Directory (Optional)</label>
+              <input
+                id="golden-out-dir"
+                pInputText
+                type="text"
+                formControlName="out_dir"
+                placeholder="/data/golden/output"
+              />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p-button
+              type="submit"
+              label="Build Golden Sample"
+              icon="pi pi-play"
+              [loading]="false"
+              [disabled]="goldenSampleForm.invalid"
+            ></p-button>
+          </div>
+        </form>
+      </ng-template>
+    </p-card>
+
+    <p-card *ngIf="goldenSampleResult" class="result-card">
+      <ng-template pTemplate="title">Golden Sample Result</ng-template>
+      <ng-template pTemplate="content">
+        <pre class="json-result">{{ goldenSampleResult | json }}</pre>
+      </ng-template>
+    </p-card>
+  </section>
+
+  <!-- ====================================================== -->
+  <!-- DRIFT DETECTION -->
+  <!-- ====================================================== -->
+  <section *ngIf="activePanel === 'drift-detection'" class="panel-content">
+    <div class="section-heading">
+      <div>
+        <h2>Drift Detection</h2>
+        <p>
+          Compare a live dataset against your golden baseline to identify
+          changes in observed data.
+        </p>
+      </div>
+    </div>
+
+    <p-card>
+      <ng-template pTemplate="title">Drift Check Configuration</ng-template>
+      <ng-template pTemplate="content">
+        <form
+          [formGroup]="driftForm"
+          (ngSubmit)="runDriftCheck()"
+          class="configuration-form"
+        >
+          <div class="form-grid">
+            <div class="form-field full-width">
+              <label for="drift-weights">Model Weights Path</label>
+              <input
+                id="drift-weights"
+                pInputText
+                type="text"
+                formControlName="weights"
+                placeholder="/path/to/model.pt"
+              />
+            </div>
+
+            <div class="form-field full-width">
+              <label for="drift-golden-dir">Golden Sample Directory</label>
+              <input
+                id="drift-golden-dir"
+                pInputText
+                type="text"
+                formControlName="golden_dir"
+                placeholder="/data/golden"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="drift-source-mode">Input Source</label>
+              <p-dropdown
+                inputId="drift-source-mode"
+                [options]="[
+                  { label: 'Image Folder', value: 'folder' },
+                  { label: 'Camera / Video Source', value: 'camera' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="sourceMode"
+                placeholder="Select source"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <ng-container
+              *ngIf="driftForm.get('sourceMode')?.value === 'folder'"
+            >
+              <div class="form-field">
+                <label for="drift-live-dir">Current Images Directory</label>
+                <input
+                  id="drift-live-dir"
+                  pInputText
+                  type="text"
+                  formControlName="live_dir"
+                  placeholder="/data/current/images"
+                />
+              </div>
+            </ng-container>
+
+            <ng-container
+              *ngIf="driftForm.get('sourceMode')?.value === 'camera'"
+            >
+              <div class="form-field">
+                <label for="drift-video-source">Camera / Video Source</label>
+                <input
+                  id="drift-video-source"
+                  pInputText
+                  type="text"
+                  formControlName="video_source"
+                  placeholder="0 or video stream URL"
+                />
+              </div>
+            </ng-container>
+
+            <div class="form-field">
+              <label for="drift-pixel-format">Pixel Format</label>
+              <p-dropdown
+                inputId="drift-pixel-format"
+                [options]="[
+                  { label: 'BGR', value: 'BGR' },
+                  { label: 'RGB', value: 'RGB' },
+                  { label: 'Grayscale', value: 'GRAY' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="pixel_format"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <div class="form-field">
+              <label for="drift-rotate">Rotation</label>
+              <p-dropdown
+                inputId="drift-rotate"
+                [options]="[
+                  { label: '0°', value: 0 },
+                  { label: '90°', value: 90 },
+                  { label: '180°', value: 180 },
+                  { label: '270°', value: 270 },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="rotate"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <div class="form-field">
+              <label for="drift-num-frames">Number of Frames</label>
+              <p-inputNumber
+                inputId="drift-num-frames"
+                formControlName="num_frames"
+                [min]="1"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field">
+              <label for="drift-every-n">Process Every N Frames</label>
+              <p-inputNumber
+                inputId="drift-every-n"
+                formControlName="every_n"
+                [min]="1"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field">
+              <label for="drift-data-yaml">Data YAML (Optional)</label>
+              <input
+                id="drift-data-yaml"
+                pInputText
+                type="text"
+                formControlName="data_yaml"
+                placeholder="/path/to/data.yaml"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="drift-split">Dataset Split</label>
+              <p-dropdown
+                inputId="drift-split"
+                [options]="[
+                  { label: 'Train', value: 'train' },
+                  { label: 'Validation', value: 'val' },
+                  { label: 'Test', value: 'test' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="split"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p-button
+              type="submit"
+              label="Run Drift Check"
+              icon="pi pi-chart-line"
+              [disabled]="driftForm.invalid"
+            ></p-button>
+
+            <p-button
+              type="button"
+              label="Refresh History"
+              icon="pi pi-history"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="loadDriftHistory()"
+            ></p-button>
+          </div>
+        </form>
+      </ng-template>
+    </p-card>
+
+    <!-- Drift Results -->
+    <div *ngIf="driftReport" class="results-section">
+      <div class="section-heading">
+        <div>
+          <h2>Drift Report</h2>
+          <p>Results from the latest drift detection run.</p>
+        </div>
+
+        <p-tag
+          [severity]="hasDrift ? 'danger' : 'success'"
+          [value]="hasDrift ? 'Drift Detected' : 'No Drift Detected'"
+        ></p-tag>
+      </div>
+
+      <div class="metrics-grid" *ngIf="driftMetrics.length">
+        <div class="metric-card" *ngFor="let metric of driftMetrics">
+          <span class="metric-label">{{ metric.name }}</span>
+
+          <h3>
+            {{ metric.driftFlag ? "Drift Detected" : "No Drift" }}
+          </h3>
+
+          <p>PSI: {{ formatNumber(metric.psi) }}</p>
+          <p>KS Statistic: {{ formatNumber(metric.ksStat) }}</p>
+          <p>p-value: {{ formatNumber(metric.pValue) }}</p>
+        </div>
+      </div>
+
+      <p-card>
+        <ng-template pTemplate="title">Drift Details</ng-template>
+        <ng-template pTemplate="content">
+          <pre class="json-result">{{ driftReport | json }}</pre>
+        </ng-template>
+      </p-card>
+    </div>
+
+    <!-- Drift History -->
+    <p-card class="history-card">
+      <ng-template pTemplate="title">Drift Detection History</ng-template>
+      <ng-template pTemplate="content">
+        <p-table
+          [value]="driftHistory || []"
+          [paginator]="true"
+          [rows]="10"
+          responsiveLayout="scroll"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Date / Time</th>
+              <th>Status</th>
+              <th>Details</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-run>
+            <tr>
+              <td>
+                {{
+                  formatTimestamp(run.timestamp || run.created_at || run.time)
+                }}
+              </td>
+              <td>
+                <p-tag
+                  [severity]="hasDrift ? 'danger' : 'success'"
+                  [value]="run.has_drift ? 'Drift Detected' : 'Completed'"
+                ></p-tag>
+              </td>
+              <td>
+                <pre class="table-json">{{ run | json }}</pre>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="3" class="empty-state">
+                No drift history available. Run a drift check to get started.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </ng-template>
+    </p-card>
+  </section>
+
+  <!-- ====================================================== -->
+  <!-- SHADOW MODE -->
+  <!-- ====================================================== -->
+  <section *ngIf="activePanel === 'shadow-mode'" class="panel-content">
+    <div class="section-heading">
+      <div>
+        <h2>Shadow Mode</h2>
+        <p>
+          Run two model versions against the same input and compare their
+          predictions.
+        </p>
+      </div>
+    </div>
+
+    <p-card>
+      <ng-template pTemplate="title"
+        >Shadow Comparison Configuration</ng-template
+      >
+      <ng-template pTemplate="content">
+        <form
+          [formGroup]="shadowForm"
+          (ngSubmit)="runShadowComparison()"
+          class="configuration-form"
+        >
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="shadow-old-weights">Current Model Weights</label>
+              <input
+                id="shadow-old-weights"
+                pInputText
+                type="text"
+                formControlName="old_weights"
+                placeholder="/path/to/current_model.pt"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="shadow-new-weights">Candidate Model Weights</label>
+              <input
+                id="shadow-new-weights"
+                pInputText
+                type="text"
+                formControlName="new_weights"
+                placeholder="/path/to/new_model.pt"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="shadow-source-mode">Input Source</label>
+              <p-dropdown
+                inputId="shadow-source-mode"
+                [options]="[
+                  { label: 'Image Folder', value: 'folder' },
+                  { label: 'Camera', value: 'camera' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="sourceMode"
+                placeholder="Select source"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <ng-container
+              *ngIf="shadowForm.get('sourceMode')?.value === 'folder'"
+            >
+              <div class="form-field">
+                <label for="shadow-images-dir">Images Directory</label>
+                <input
+                  id="shadow-images-dir"
+                  pInputText
+                  type="text"
+                  formControlName="images_dir"
+                  placeholder="/data/images"
+                />
+              </div>
+            </ng-container>
+
+            <ng-container
+              *ngIf="shadowForm.get('sourceMode')?.value === 'camera'"
+            >
+              <div class="form-field">
+                <label for="shadow-camera-source">Camera Source</label>
+                <input
+                  id="shadow-camera-source"
+                  pInputText
+                  type="text"
+                  formControlName="camera_source"
+                  placeholder="0 or camera stream URL"
+                />
+              </div>
+            </ng-container>
+
+            <div class="form-field">
+              <label for="shadow-pixel-format">Pixel Format</label>
+              <p-dropdown
+                inputId="shadow-pixel-format"
+                [options]="[
+                  { label: 'BGR', value: 'BGR' },
+                  { label: 'RGB', value: 'RGB' },
+                  { label: 'Grayscale', value: 'GRAY' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="pixel_format"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <div class="form-field">
+              <label for="shadow-rotate">Rotation</label>
+              <p-dropdown
+                inputId="shadow-rotate"
+                [options]="[
+                  { label: '0°', value: 0 },
+                  { label: '90°', value: 90 },
+                  { label: '180°', value: 180 },
+                  { label: '270°', value: 270 },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="rotate"
+                styleClass="w-full"
+              ></p-dropdown>
+            </div>
+
+            <div class="form-field">
+              <label for="shadow-num-frames">Number of Frames</label>
+              <p-inputNumber
+                inputId="shadow-num-frames"
+                formControlName="num_frames"
+                [min]="1"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field">
+              <label for="shadow-every-n">Process Every N Frames</label>
+              <p-inputNumber
+                inputId="shadow-every-n"
+                formControlName="every_n"
+                [min]="1"
+                [showButtons]="true"
+                styleClass="w-full"
+              ></p-inputNumber>
+            </div>
+
+            <div class="form-field full-width">
+              <label class="checkbox-label" for="shadow-include-per-image">
+                <p-checkbox
+                  inputId="shadow-include-per-image"
+                  formControlName="include_per_image"
+                ></p-checkbox>
+                <span>Include per-image prediction details</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p-button
+              type="submit"
+              label="Run Shadow Comparison"
+              icon="pi pi-play"
+              [disabled]="shadowForm.invalid"
+            ></p-button>
+
+            <p-button
+              type="button"
+              label="Refresh History"
+              icon="pi pi-history"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="loadShadowHistory()"
+            ></p-button>
+          </div>
+        </form>
+      </ng-template>
+    </p-card>
+
+    <!-- Shadow Results -->
+    <div *ngIf="shadowReport" class="results-section">
+      <div class="section-heading">
+        <div>
+          <h2>Shadow Comparison Results</h2>
+          <p>Comparison between the current model and candidate model.</p>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label">New Classes Detected</span>
+          <h3>{{ hasNewClasses ? "Yes" : "No" }}</h3>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Added Classes</span>
+          <h3>{{ addedClasses.length || 0 }}</h3>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Removed Classes</span>
+          <h3>{{ removedClasses.length || 0 }}</h3>
+        </div>
+      </div>
+
+      <p-card *ngIf="addedClasses.length">
+        <ng-template pTemplate="title">Added Classes</ng-template>
+        <ng-template pTemplate="content">
+          <div class="class-chip-list">
+            <p-tag
+              *ngFor="let className of addedClasses"
+              [value]="className"
+              severity="success"
+            ></p-tag>
+          </div>
+        </ng-template>
+      </p-card>
+
+      <p-card *ngIf="removedClasses.length">
+        <ng-template pTemplate="title">Removed Classes</ng-template>
+        <ng-template pTemplate="content">
+          <div class="class-chip-list">
+            <p-tag
+              *ngFor="let className of removedClasses"
+              [value]="className"
+              severity="danger"
+            ></p-tag>
+          </div>
+        </ng-template>
+      </p-card>
+
+      <p-card *ngIf="observedNewClasses.length">
+        <ng-template pTemplate="title">Observed New Classes</ng-template>
+        <ng-template pTemplate="content">
+          <div class="class-chip-list">
+            <p-tag
+              *ngFor="let className of observedNewClasses"
+              [value]="className"
+              severity="info"
+            ></p-tag>
+          </div>
+        </ng-template>
+      </p-card>
+
+      <p-card>
+        <ng-template pTemplate="title">Full Shadow Report</ng-template>
+        <ng-template pTemplate="content">
+          <pre class="json-result">{{ shadowReport | json }}</pre>
+        </ng-template>
+      </p-card>
+    </div>
+
+    <!-- Shadow History -->
+    <p-card class="history-card">
+      <ng-template pTemplate="title">Shadow Mode History</ng-template>
+
+      <ng-template pTemplate="content">
+        <ng-container *ngIf="shadowHistory as run; else noShadowHistory">
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Date / Time</span>
+              <h3>{{ formatTimestamp(run.timestamp) }}</h3>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Images Processed</span>
+              <h3>{{ run.num_images }}</h3>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Class Agreement</span>
+              <h3>{{ formatPercent(run.mean_class_agreement_rate) }}</h3>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Confidence Delta</span>
+              <h3>{{ formatNumber(run.mean_confidence_delta) }}</h3>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">New-Only Detections</span>
+              <h3>{{ run.total_new_only_detections }}</h3>
+            </div>
+
+            <div class="metric-card">
+              <span class="metric-label">Old-Only Detections</span>
+              <h3>{{ run.total_old_only_detections }}</h3>
+            </div>
+          </div>
+
+          <pre class="json-result">{{ run | json }}</pre>
+        </ng-container>
+
+        <ng-template #noShadowHistory>
+          <p class="empty-state">
+            No shadow run is available yet. Run a comparison to see results
+            here.
+          </p>
+        </ng-template>
+
+        <div class="form-actions">
+          <p-button
+            label="Refresh Latest Run"
+            icon="pi pi-refresh"
+            [outlined]="true"
+            [loading]="isLoadingShadowHistory"
+            (onClick)="loadShadowHistory()"
+          ></p-button>
+        </div>
+      </ng-template>
+    </p-card>
+  </section>
+</div>

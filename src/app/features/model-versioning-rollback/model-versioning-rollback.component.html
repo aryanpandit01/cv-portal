@@ -1,0 +1,575 @@
+ <div class="model-versioning-page">
+  <p-toast position="top-right"></p-toast>
+  <p-confirmDialog></p-confirmDialog>
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">PRECIZION AI / MODEL GOVERNANCE</div>
+      <h1>Model Versioning &amp; Rollback</h1>
+      <p class="page-description">
+        Manage model versions, monitor deployments, and safely roll back to
+        a previously validated version.
+      </p>
+    </div>
+
+    <button
+      pButton
+      type="button"
+      label="Register Version"
+      icon="pi pi-plus"
+      class="primary-action"
+      (click)="openRegisterDialog()">
+    </button>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-icon blue">
+        <i class="pi pi-box"></i>
+      </div>
+      <div>
+        <span class="summary-label">Registered Models</span>
+        <h2>{{ registeredModels }}</h2>
+        <span class="summary-caption">Available in registry</span>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon green">
+        <i class="pi pi-check-circle"></i>
+      </div>
+      <div>
+        <span class="summary-label">Active Deployments</span>
+        <h2>{{ activeDeployments }}</h2>
+        <span class="summary-caption">Currently deployed</span>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon orange">
+        <i class="pi pi-history"></i>
+      </div>
+      <div>
+        <span class="summary-label">Rollback Events</span>
+        <h2>{{ rollbackEvents }}</h2>
+        <span class="summary-caption">Recorded in this session</span>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon purple">
+        <i class="pi pi-shield"></i>
+      </div>
+      <div>
+        <span class="summary-label">Production Status</span>
+        <h2 class="status-heading">Monitored</h2>
+        <span class="summary-caption">Deployment overview</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN TABS -->
+  <p-tabView [(activeIndex)]="activeTabIndex">
+
+    <!-- OVERVIEW TAB -->
+    <p-tabPanel header="Overview">
+      <div class="section-heading">
+        <div>
+          <h2>Model Governance Overview</h2>
+          <p>Review registered versions and their current deployment status.</p>
+        </div>
+      </div>
+
+      <div class="overview-grid">
+        <div class="content-card">
+          <div class="card-heading">
+            <h3>Latest Model Versions</h3>
+            <button
+              pButton
+              type="button"
+              label="View Registry"
+              icon="pi pi-arrow-right"
+              class="p-button-text p-button-sm"
+              (click)="activeTabIndex = 1">
+            </button>
+          </div>
+
+          <div class="table-wrapper">
+            <p-table
+              [value]="recentVersions"
+              [tableStyle]="{ 'min-width': '38rem' }"
+              responsiveLayout="scroll">
+
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Model</th>
+                  <th>Version</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="body" let-model>
+                <tr>
+                  <td>
+                    <div class="model-name">{{ model.modelName }}</div>
+                    <small>{{ model.modelId }}</small>
+                  </td>
+                  <td><span class="version-chip">{{ model.version }}</span></td>
+                  <td>
+                    <p-tag
+                      [value]="model.status"
+                      [severity]="getSeverity(model.status)">
+                    </p-tag>
+                  </td>
+                  <td>{{ model.updatedAt }}</td>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="4" class="empty-state">No model versions available.</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-heading">
+            <h3>Deployment Summary</h3>
+            <i class="pi pi-chart-bar muted-icon"></i>
+          </div>
+
+          <div class="deployment-summary">
+            <div class="deployment-summary-row">
+              <span>Active</span>
+              <strong>{{ countDeployments('Active') }}</strong>
+            </div>
+            <p-progressBar
+              [value]="deploymentPercentage('Active')"
+              [showValue]="false">
+            </p-progressBar>
+
+            <div class="deployment-summary-row">
+              <span>Inactive</span>
+              <strong>{{ countDeployments('Inactive') }}</strong>
+            </div>
+            <p-progressBar
+              [value]="deploymentPercentage('Inactive')"
+              [showValue]="false"
+              styleClass="inactive-progress">
+            </p-progressBar>
+
+            <div class="deployment-summary-row">
+              <span>Failed</span>
+              <strong>{{ countDeployments('Failed') }}</strong>
+            </div>
+            <p-progressBar
+              [value]="deploymentPercentage('Failed')"
+              [showValue]="false"
+              styleClass="failed-progress">
+            </p-progressBar>
+          </div>
+
+          <div class="info-note">
+            <i class="pi pi-info-circle"></i>
+            <span>
+              Use the Deployments tab to activate a version or initiate a rollback.
+            </span>
+          </div>
+        </div>
+      </div>
+    </p-tabPanel>
+
+    <!-- MODEL REGISTRY TAB -->
+    <p-tabPanel header="Model Registry">
+      <div class="section-heading">
+        <div>
+          <h2>Model Registry</h2>
+          <p>Search, review, and manage registered model versions.</p>
+        </div>
+
+        <button
+          pButton
+          type="button"
+          label="Register Version"
+          icon="pi pi-plus"
+          (click)="openRegisterDialog()">
+        </button>
+      </div>
+
+      <div class="content-card">
+        <div class="table-toolbar">
+          <span class="p-input-icon-left search-box">
+            <i class="pi pi-search"></i>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="registrySearch"
+              placeholder="Search model, ID, version..."
+              aria-label="Search model registry">
+          </span>
+
+          <p-dropdown
+            [options]="statusOptions"
+            [(ngModel)]="registryStatusFilter"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="All statuses"
+            [showClear]="true"
+            styleClass="status-filter">
+          </p-dropdown>
+        </div>
+
+        <div class="table-wrapper">
+          <p-table
+            [value]="filteredModels"
+            [tableStyle]="{ 'min-width': '55rem' }"
+            responsiveLayout="scroll"
+            [paginator]="true"
+            [rows]="8"
+            [rowsPerPageOptions]="[8, 15, 25]">
+
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Model Name</th>
+                <th>Version</th>
+                <th>Environment</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th class="actions-column">Actions</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-model>
+              <tr>
+                <td>
+                  <div class="model-name">{{ model.modelName }}</div>
+                  <small>{{ model.modelId }}</small>
+                </td>
+                <td><span class="version-chip">{{ model.version }}</span></td>
+                <td>{{ model.environment }}</td>
+                <td>
+                  <p-tag
+                    [value]="model.status"
+                    [severity]="getSeverity(model.status)">
+                  </p-tag>
+                </td>
+                <td>{{ model.updatedAt }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-cloud-upload"
+                      class="p-button-rounded p-button-text p-button-sm"
+                      pTooltip="Deploy version"
+                      tooltipPosition="top"
+                      [disabled]="model.status === 'Active'"
+                      (click)="deployVersion(model)">
+                    </button>
+
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-history"
+                      class="p-button-rounded p-button-text p-button-sm"
+                      pTooltip="Rollback to this version"
+                      tooltipPosition="top"
+                      (click)="rollbackVersion(model)">
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="6" class="empty-state">
+                  No models match your search or filter.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </p-tabPanel>
+
+    <!-- DEPLOYMENTS TAB -->
+    <p-tabPanel header="Deployments">
+      <div class="section-heading">
+        <div>
+          <h2>Deployment Management</h2>
+          <p>Inspect deployment environments and manage active versions.</p>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="table-toolbar">
+          <span class="p-input-icon-left search-box">
+            <i class="pi pi-search"></i>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="deploymentSearch"
+              placeholder="Search model or environment..."
+              aria-label="Search deployments">
+          </span>
+        </div>
+
+        <div class="table-wrapper">
+          <p-table
+            [value]="filteredDeployments"
+            [tableStyle]="{ 'min-width': '48rem' }"
+            responsiveLayout="scroll">
+
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Model</th>
+                <th>Version</th>
+                <th>Environment</th>
+                <th>Status</th>
+                <th>Last Updated</th>
+                <th>Actions</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-deployment>
+              <tr>
+                <td>
+                  <div class="model-name">{{ deployment.modelName }}</div>
+                  <small>{{ deployment.modelId }}</small>
+                </td>
+                <td><span class="version-chip">{{ deployment.version }}</span></td>
+                <td>{{ deployment.environment }}</td>
+                <td>
+                  <p-tag
+                    [value]="deployment.status"
+                    [severity]="getSeverity(deployment.status)">
+                  </p-tag>
+                </td>
+                <td>{{ deployment.updatedAt }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-refresh"
+                      label="Rollback"
+                      class="p-button-outlined p-button-sm"
+                      (click)="rollbackDeployment(deployment)">
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="6" class="empty-state">No deployments found.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </p-tabPanel>
+
+    <!-- AUDIT HISTORY TAB -->
+    <p-tabPanel header="Audit History">
+      <div class="section-heading">
+        <div>
+          <h2>Audit History</h2>
+          <p>Review model registration, deployment, and rollback actions.</p>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="table-toolbar">
+          <span class="p-input-icon-left search-box">
+            <i class="pi pi-search"></i>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="auditSearch"
+              placeholder="Search audit records..."
+              aria-label="Search audit history">
+          </span>
+        </div>
+
+        <div class="table-wrapper">
+          <p-table
+            [value]="filteredAuditLogs"
+            [tableStyle]="{ 'min-width': '45rem' }"
+            responsiveLayout="scroll"
+            [paginator]="true"
+            [rows]="8">
+
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Timestamp</th>
+                <th>Action</th>
+                <th>Model</th>
+                <th>Version</th>
+                <th>Performed By</th>
+                <th>Details</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-log>
+              <tr>
+                <td>{{ log.timestamp }}</td>
+                <td>
+                  <p-tag
+                    [value]="log.action"
+                    [severity]="getSeverity(log.action)">
+                  </p-tag>
+                </td>
+                <td>{{ log.modelName }}</td>
+                <td><span class="version-chip">{{ log.version }}</span></td>
+                <td>{{ log.performedBy }}</td>
+                <td>{{ log.details }}</td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="6" class="empty-state">No audit records found.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </p-tabPanel>
+
+  </p-tabView>
+
+  <!-- REGISTER VERSION DIALOG -->
+  <p-dialog
+    header="Register Model Version"
+    [(visible)]="registerDialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: 'min(95vw, 540px)' }"
+    styleClass="model-dialog">
+
+    <form #registerForm="ngForm" (ngSubmit)="registerVersion()">
+      <div class="form-grid">
+        <div class="form-field full-width">
+          <label for="modelName">Model Name *</label>
+          <input
+            pInputText
+            id="modelName"
+            name="modelName"
+            [(ngModel)]="registerFormData.modelName"
+            required
+            maxlength="100"
+            placeholder="e.g. Defect Detection Model">
+        </div>
+
+        <div class="form-field">
+          <label for="modelId">Model ID *</label>
+          <input
+            pInputText
+            id="modelId"
+            name="modelId"
+            [(ngModel)]="registerFormData.modelId"
+            required
+            maxlength="60"
+            placeholder="e.g. defect-detector">
+        </div>
+
+        <div class="form-field">
+          <label for="modelVersion">Version *</label>
+          <input
+            pInputText
+            id="modelVersion"
+            name="modelVersion"
+            [(ngModel)]="registerFormData.version"
+            required
+            placeholder="e.g. v1.3.0">
+        </div>
+
+        <div class="form-field full-width">
+          <label for="modelEnvironment">Environment</label>
+          <p-dropdown
+            inputId="modelEnvironment"
+            name="environment"
+            [options]="environmentOptions"
+            [(ngModel)]="registerFormData.environment"
+            optionLabel="label"
+            optionValue="value"
+            [style]="{ width: '100%' }">
+          </p-dropdown>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button
+          pButton
+          type="button"
+          label="Cancel"
+          class="p-button-text"
+          (click)="registerDialogVisible = false">
+        </button>
+        <button
+          pButton
+          type="submit"
+          label="Register Version"
+          icon="pi pi-check"
+          [disabled]="registerForm.invalid">
+        </button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <!-- DEPLOY DIALOG -->
+  <p-dialog
+    header="Deploy Model Version"
+    [(visible)]="deployDialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: 'min(95vw, 460px)' }"
+    styleClass="model-dialog">
+
+    <div *ngIf="selectedModel" class="dialog-model-summary">
+      <span class="summary-label">Selected model</span>
+      <h3>{{ selectedModel.modelName }}</h3>
+      <p>Version: <strong>{{ selectedModel.version }}</strong></p>
+    </div>
+
+    <div class="form-field">
+      <label for="deployEnvironment">Target Environment</label>
+      <p-dropdown
+        inputId="deployEnvironment"
+        [options]="environmentOptions"
+        [(ngModel)]="selectedEnvironment"
+        optionLabel="label"
+        optionValue="value"
+        [style]="{ width: '100%' }">
+      </p-dropdown>
+    </div>
+
+    <div class="dialog-actions">
+      <button
+        pButton
+        type="button"
+        label="Cancel"
+        class="p-button-text"
+        (click)="deployDialogVisible = false">
+      </button>
+      <button
+        pButton
+        type="button"
+        label="Deploy"
+        icon="pi pi-cloud-upload"
+        [disabled]="!selectedModel"
+        (click)="confirmDeployment()">
+      </button>
+    </div>
+  </p-dialog>
+</div>

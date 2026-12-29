@@ -1,0 +1,1422 @@
+
+/* =========================================================
+   DRIFT DETECTION & SHADOW MODE
+   Light dashboard theme matching the application sidebar
+   ========================================================= */
+
+/* THEME TOKENS */
+$teal: #14b8a6;
+$teal-dark: #0f8f83;
+$teal-bright: #2ed3b0;
+$green: #22a875;
+
+$text-primary: #173b3a;
+$text-secondary: #617b79;
+$text-muted: #819592;
+
+$page-bg: #f5f9f8;
+$surface: #ffffff;
+$surface-soft: #f7fbfa;
+$surface-teal: #effaf7;
+
+$border: #e2ece9;
+$border-strong: #cfdfda;
+
+$success: #18875d;
+$success-bg: #eaf8f0;
+$danger: #c94c53;
+$danger-bg: #fff0f0;
+$warning: #a66a14;
+$warning-bg: #fff7e8;
+
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 16px;
+
+$shadow-card: 0 2px 10px rgba(20, 64, 57, 0.035);
+$shadow-hover: 0 8px 24px rgba(20, 64, 57, 0.075);
+
+/* COMPONENT HOST */
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  color: $text-primary;
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* GLOBAL COMPONENT RESET */
+:host,
+:host * {
+  box-sizing: border-box;
+}
+
+:host button,
+:host input,
+:host textarea {
+  font-family: inherit;
+}
+
+/* =========================================================
+   PAGE LAYOUT
+   ========================================================= */
+
+.drift-page {
+  width: 100%;
+  min-height: 100%;
+  padding: 28px 30px 36px;
+  overflow-x: hidden;
+  background: $page-bg;
+  color: $text-primary;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 24px;
+
+  > div:first-child {
+    min-width: 0;
+  }
+
+  h1 {
+    margin: 0;
+    color: $text-primary;
+    font-size: clamp(23px, 2vw, 30px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.7px;
+  }
+
+  p {
+    max-width: 720px;
+    margin: 9px 0 0;
+    color: $text-secondary;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   API STATUS MESSAGES
+   ========================================================= */
+
+:host ::ng-deep p-message {
+  display: block;
+  margin: 0 0 18px;
+}
+
+:host ::ng-deep .p-message {
+  border-width: 1px;
+  border-radius: $radius-md;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+:host ::ng-deep .p-message-success {
+  color: $success;
+  background: $success-bg;
+  border-color: #cdebd9;
+}
+
+:host ::ng-deep .p-message-error {
+  color: $danger;
+  background: $danger-bg;
+  border-color: #f2d1d2;
+}
+
+:host ::ng-deep .p-message .p-message-icon {
+  font-size: 15px;
+}
+
+:host ::ng-deep .p-message .p-message-text {
+  line-height: 1.6;
+}
+
+/* =========================================================
+   PANEL NAVIGATION
+   ========================================================= */
+
+.panel-navigation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 26px;
+  padding: 6px;
+  overflow-x: auto;
+
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+
+  scrollbar-width: thin;
+  scrollbar-color: #c9ded8 transparent;
+}
+
+.panel-nav-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 43px;
+  flex: 1 0 auto;
+  padding: 10px 18px;
+
+  color: $text-secondary;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease,
+    border-color 0.18s ease;
+
+  i {
+    color: #759590;
+    font-size: 15px;
+    transition: color 0.18s ease;
+  }
+
+  &:hover {
+    color: $teal-dark;
+    background: $surface-teal;
+
+    i {
+      color: $teal-dark;
+    }
+  }
+
+  &.active {
+    color: #087c70;
+    background: #e8f8f3;
+    border-color: #c9eee3;
+
+    i {
+      color: $teal-dark;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $teal;
+    outline-offset: 2px;
+  }
+}
+
+/* =========================================================
+   SECTION HEADINGS
+   ========================================================= */
+
+.panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+  animation: panel-enter 0.22s ease both;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 0;
+
+  > div:first-child {
+    min-width: 0;
+  }
+
+  h2 {
+    margin: 0;
+    color: $text-primary;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.35px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: $text-secondary;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+}
+
+.results-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* =========================================================
+   OVERVIEW METRIC CARDS
+   ========================================================= */
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.overview-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+
+  min-width: 0;
+  min-height: 128px;
+  padding: 20px 18px;
+
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #c5e4da;
+    box-shadow: $shadow-hover;
+  }
+
+  h3 {
+    margin: 7px 0 4px;
+    color: $text-primary;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 0;
+    color: $text-muted;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+}
+
+.overview-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+
+  color: $teal-dark;
+  background: #e8f8f3;
+  border: 1px solid #d4f0e6;
+  border-radius: 12px;
+
+  i {
+    font-size: 17px;
+  }
+}
+
+.overview-label {
+  display: block;
+  color: $text-secondary;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   OVERVIEW ACTION CARDS
+   ========================================================= */
+
+.overview-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+:host ::ng-deep .overview-actions p-card {
+  display: block;
+  min-width: 0;
+}
+
+:host ::ng-deep .overview-actions .p-card {
+  height: 100%;
+  overflow: hidden;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #c5e4da;
+    box-shadow: $shadow-hover;
+  }
+
+  .p-card-body {
+    height: 100%;
+    padding: 22px;
+  }
+
+  .p-card-title {
+    color: $text-primary;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .p-card-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 17px;
+    padding-top: 7px;
+
+    p {
+      min-height: 42px;
+      margin: 0;
+      color: $text-secondary;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+  }
+}
+
+/* =========================================================
+   PRIME NG CARDS
+   ========================================================= */
+
+:host ::ng-deep p-card {
+  display: block;
+  min-width: 0;
+}
+
+:host ::ng-deep .p-card {
+  color: $text-primary;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+}
+
+:host ::ng-deep .p-card .p-card-body {
+  padding: 23px;
+}
+
+:host ::ng-deep .p-card .p-card-title {
+  margin-bottom: 18px;
+  color: $text-primary;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+:host ::ng-deep .p-card .p-card-subtitle {
+  color: $text-secondary;
+  font-size: 12px;
+}
+
+:host ::ng-deep .p-card .p-card-content {
+  padding-top: 0;
+}
+
+.result-card,
+.history-card {
+  min-width: 0;
+}
+
+/* =========================================================
+   FORMS
+   ========================================================= */
+
+.configuration-form {
+  width: 100%;
+  min-width: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px 22px;
+  min-width: 0;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  > label {
+    color: $text-primary;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  > small {
+    color: $text-muted;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+}
+
+.form-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid $border;
+}
+
+/* =========================================================
+   INPUTS
+   ========================================================= */
+
+:host ::ng-deep input[pInputText],
+:host ::ng-deep textarea,
+:host ::ng-deep .p-inputtext {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+
+  color: $text-primary;
+  background: #fff;
+  border: 1px solid $border-strong;
+  border-radius: $radius-sm;
+  outline: none;
+  box-shadow: none;
+
+  font-size: 12px;
+  line-height: 1.5;
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+
+  &::placeholder {
+    color: #9aadaa;
+    opacity: 1;
+  }
+
+  &:hover {
+    border-color: #a8cfc4;
+  }
+
+  &:focus {
+    border-color: $teal;
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.11);
+  }
+
+  &:disabled {
+    color: #9aabaa;
+    background: #f1f6f4;
+    cursor: not-allowed;
+  }
+}
+
+/* =========================================================
+   DROPDOWNS
+   ========================================================= */
+
+:host ::ng-deep .p-dropdown,
+:host ::ng-deep .p-select {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+
+  background: #fff;
+  border: 1px solid $border-strong;
+  border-radius: $radius-sm;
+  box-shadow: none;
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+
+  &:not(.p-disabled):hover {
+    border-color: #a8cfc4;
+  }
+
+  &:not(.p-disabled).p-focus,
+  &.p-focus {
+    border-color: $teal;
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.11);
+  }
+
+  .p-dropdown-label,
+  .p-select-label {
+    min-width: 0;
+    padding: 10px 12px;
+    color: $text-primary;
+    font-size: 12px;
+  }
+
+  .p-dropdown-label.p-placeholder,
+  .p-select-label.p-placeholder {
+    color: #9aadaa;
+  }
+
+  .p-dropdown-trigger,
+  .p-select-dropdown {
+    width: 38px;
+    color: $text-secondary;
+  }
+}
+
+/* PrimeNG dropdown overlay */
+:host ::ng-deep .p-dropdown-panel,
+:host ::ng-deep .p-select-overlay {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  box-shadow: 0 12px 30px rgba(20, 64, 57, 0.12);
+
+  .p-dropdown-items,
+  .p-select-list {
+    padding: 5px;
+  }
+
+  .p-dropdown-item,
+  .p-select-option {
+    margin: 2px 0;
+    padding: 10px 12px;
+    color: $text-primary;
+    border-radius: 7px;
+    font-size: 12px;
+    transition: background 0.15s ease;
+
+    &:hover {
+      color: $teal-dark;
+      background: $surface-teal;
+    }
+
+    &.p-highlight,
+    &[aria-selected='true'] {
+      color: $teal-dark;
+      background: #e5f7f1;
+    }
+  }
+}
+
+/* =========================================================
+   NUMBER INPUTS
+   ========================================================= */
+
+:host ::ng-deep .p-inputnumber {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+
+  .p-inputnumber-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+
+    color: $text-primary;
+    background: #fff;
+    border: 1px solid $border-strong;
+    border-radius: $radius-sm 0 0 $radius-sm;
+    box-shadow: none;
+    font-size: 12px;
+
+    &:enabled:hover {
+      border-color: #a8cfc4;
+    }
+
+    &:enabled:focus {
+      z-index: 1;
+      border-color: $teal;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.11);
+    }
+  }
+
+  .p-inputnumber-button-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .p-inputnumber-button {
+    width: 32px;
+    min-height: 20px;
+    color: $teal-dark;
+    background: #eff9f6;
+    border: 1px solid $border-strong;
+    box-shadow: none;
+
+    &:hover {
+      color: #087568;
+      background: #ddf4ec;
+    }
+  }
+}
+
+/* =========================================================
+   BUTTONS — NO BLUE
+   ========================================================= */
+
+/* Default filled PrimeNG buttons */
+:host ::ng-deep .p-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 40px;
+  padding: 10px 16px;
+
+  color: #fff;
+  background: $teal-dark;
+  border: 1px solid $teal-dark;
+  border-radius: 9px;
+  box-shadow: none;
+
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+
+  .p-button-icon {
+    font-size: 13px;
+  }
+
+  &:not(:disabled):hover {
+    color: #fff;
+    background: #087c70;
+    border-color: #087c70;
+    box-shadow: 0 4px 10px rgba(15, 143, 131, 0.15);
+  }
+
+  &:not(:disabled):active {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $teal-bright;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  &:disabled,
+  &.p-disabled {
+    color: #90a8a2;
+    background: #edf3f1;
+    border-color: #e2ebe8;
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}
+
+/* Outlined buttons */
+:host ::ng-deep .p-button.p-button-outlined,
+:host ::ng-deep .p-button.p-button-outlined:not(:disabled):hover {
+  color: $teal-dark;
+  background: #fff;
+  border-color: #b9dcd2;
+  box-shadow: none;
+}
+
+:host ::ng-deep .p-button.p-button-outlined:not(:disabled):hover {
+  background: $surface-teal;
+  border-color: $teal;
+}
+
+/* Secondary buttons also stay teal-neutral, never blue */
+:host ::ng-deep .p-button.p-button-secondary {
+  color: #506c67;
+  background: #f2f7f5;
+  border-color: #dce8e4;
+
+  &:not(:disabled):hover {
+    color: $text-primary;
+    background: #e8f2ee;
+    border-color: #c8ddd5;
+    box-shadow: none;
+  }
+}
+
+:host ::ng-deep .p-button.p-button-secondary.p-button-outlined {
+  color: $text-secondary;
+  background: #fff;
+  border-color: $border-strong;
+}
+
+/* Ensure info buttons and links do not inherit blue */
+:host ::ng-deep .p-button.p-button-info {
+  color: #087c70;
+  background: #e8f8f3;
+  border-color: #c8eee2;
+}
+
+:host ::ng-deep .p-button.p-button-text {
+  color: $teal-dark;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+
+  &:not(:disabled):hover {
+    color: #087568;
+    background: $surface-teal;
+    border-color: transparent;
+  }
+}
+
+/* =========================================================
+   CHECKBOX
+   ========================================================= */
+
+.checkbox-label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  cursor: pointer;
+  color: $text-primary;
+  font-size: 12px;
+  font-weight: 600;
+
+  > span {
+    line-height: 1.6;
+  }
+}
+
+:host ::ng-deep .p-checkbox {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+
+  .p-checkbox-box {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+    background: #fff;
+    border: 1px solid #b9cec7;
+    border-radius: 5px;
+    box-shadow: none;
+    transition:
+      background 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  &:not(.p-disabled) .p-checkbox-box:hover {
+    border-color: $teal;
+  }
+
+  .p-checkbox-box.p-highlight,
+  .p-checkbox-box[data-p-checked='true'] {
+    color: #fff;
+    background: $teal-dark;
+    border-color: $teal-dark;
+  }
+
+  .p-checkbox-box.p-focus {
+    border-color: $teal;
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.11);
+  }
+}
+
+/* =========================================================
+   TAGS / STATUS CHIPS
+   ========================================================= */
+
+:host ::ng-deep .p-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  min-height: 25px;
+  padding: 5px 10px;
+
+  color: $teal-dark;
+  background: #e8f8f3;
+  border: 1px solid #cdeee3;
+  border-radius: 999px;
+
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+:host ::ng-deep .p-tag.p-tag-success {
+  color: $success;
+  background: $success-bg;
+  border-color: #ccebd9;
+}
+
+:host ::ng-deep .p-tag.p-tag-danger {
+  color: $danger;
+  background: $danger-bg;
+  border-color: #f1d1d2;
+}
+
+:host ::ng-deep .p-tag.p-tag-warning {
+  color: $warning;
+  background: $warning-bg;
+  border-color: #f1e0bd;
+}
+
+:host ::ng-deep .p-tag.p-tag-info {
+  color: $teal-dark;
+  background: #e8f8f3;
+  border-color: #cdeee3;
+}
+
+/* =========================================================
+   RESULTS / METRIC CARDS
+   ========================================================= */
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.metric-card {
+  min-width: 0;
+  padding: 19px;
+
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  box-shadow: $shadow-card;
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: #c5e4da;
+    box-shadow: $shadow-hover;
+  }
+
+  h3 {
+    margin: 10px 0 7px;
+    color: $text-primary;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 5px 0 0;
+    color: $text-secondary;
+    font-size: 11px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+}
+
+.metric-label {
+  display: block;
+  color: $text-secondary;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+/* =========================================================
+   CLASS CHIPS
+   ========================================================= */
+
+.class-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.class-chip-list p-tag {
+  max-width: 100%;
+}
+
+/* =========================================================
+   TABLES
+   ========================================================= */
+
+:host ::ng-deep .p-datatable {
+  width: 100%;
+  overflow: hidden;
+  color: $text-primary;
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+
+  .p-datatable-wrapper {
+    border-radius: inherit;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .p-datatable-thead > tr > th {
+    padding: 13px 15px;
+
+    color: #45645e;
+    background: #f1f8f5;
+    border: 0;
+    border-bottom: 1px solid $border;
+
+    font-size: 11px;
+    font-weight: 800;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 13px 15px;
+    color: $text-secondary;
+    background: #fff;
+    border: 0;
+    border-bottom: 1px solid #edf2f0;
+
+    font-size: 11px;
+    line-height: 1.65;
+    vertical-align: top;
+  }
+
+  .p-datatable-tbody > tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  .p-datatable-tbody > tr {
+    transition: background 0.15s ease;
+
+    &:hover > td {
+      background: #f7fbf9;
+    }
+  }
+
+  .p-datatable-emptymessage > td {
+    padding: 26px 16px;
+    color: $text-muted;
+    background: #fff;
+    text-align: center;
+  }
+
+  .p-paginator {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px;
+
+    padding: 10px 12px;
+    color: $text-secondary;
+    background: #fff;
+    border-top: 1px solid $border;
+
+    .p-paginator-element {
+      min-width: 30px;
+      height: 30px;
+      color: $text-secondary;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      box-shadow: none;
+
+      &:hover {
+        color: $teal-dark;
+        background: $surface-teal;
+      }
+
+      &.p-highlight {
+        color: $teal-dark;
+        background: #e6f7f1;
+        border-color: #c9eee2;
+      }
+    }
+  }
+}
+
+/* =========================================================
+   JSON / RAW API RESULTS
+   ========================================================= */
+
+.json-result,
+.table-json {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+
+  color: #385c55;
+  background: #f5f9f7;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+
+  font-family: 'Consolas', 'SFMono-Regular', 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+  tab-size: 2;
+}
+
+.json-result {
+  max-height: 460px;
+  padding: 16px;
+}
+
+.table-json {
+  max-height: 180px;
+  min-width: 180px;
+  padding: 10px;
+}
+
+/* =========================================================
+   EMPTY STATES
+   ========================================================= */
+
+.empty-state {
+  padding: 24px 16px;
+  color: $text-muted;
+  background: $surface-soft;
+  border: 1px dashed $border-strong;
+  border-radius: $radius-md;
+  font-size: 12px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+/* =========================================================
+   LOADING SPINNER
+   ========================================================= */
+
+:host ::ng-deep .p-progress-spinner-circle {
+  stroke: $teal !important;
+}
+
+/* =========================================================
+   SCROLLBARS
+   ========================================================= */
+
+.drift-page,
+.json-result,
+.table-json {
+  scrollbar-width: thin;
+  scrollbar-color: #c9ded8 transparent;
+}
+
+.drift-page::-webkit-scrollbar,
+.json-result::-webkit-scrollbar,
+.table-json::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.drift-page::-webkit-scrollbar-track,
+.json-result::-webkit-scrollbar-track,
+.table-json::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.drift-page::-webkit-scrollbar-thumb,
+.json-result::-webkit-scrollbar-thumb,
+.table-json::-webkit-scrollbar-thumb {
+  background: #c9ded8;
+  border-radius: 999px;
+}
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+:host ::ng-deep .p-button:focus-visible,
+:host ::ng-deep .p-dropdown:focus-visible,
+:host ::ng-deep .p-select:focus-visible,
+:host ::ng-deep input:focus-visible {
+  outline-color: $teal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-content {
+    animation: none;
+  }
+
+  .overview-card,
+  .metric-card,
+  .panel-nav-button,
+  :host ::ng-deep .p-button {
+    transition: none;
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   RESPONSIVE — TABLET
+   ========================================================= */
+
+@media (max-width: 1200px) {
+  .drift-page {
+    padding: 24px 22px 30px;
+  }
+
+  .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-actions > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE — MOBILE
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .drift-page {
+    padding: 18px 14px 26px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 20px;
+
+    h1 {
+      font-size: 24px;
+      letter-spacing: -0.45px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .header-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .panel-navigation {
+    gap: 4px;
+    margin-bottom: 20px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .panel-nav-button {
+    justify-content: flex-start;
+    min-height: 40px;
+    padding: 9px 13px;
+    font-size: 11px;
+  }
+
+  .panel-content {
+    gap: 18px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+
+    h2 {
+      font-size: 19px;
+    }
+  }
+
+  .overview-grid {
+    gap: 12px;
+  }
+
+  .overview-card {
+    gap: 10px;
+    min-height: 118px;
+    padding: 15px 13px;
+  }
+
+  .overview-card-icon {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+
+    i {
+      font-size: 14px;
+    }
+  }
+
+  .overview-card h3 {
+    font-size: 17px;
+  }
+
+  .overview-card p {
+    font-size: 10px;
+  }
+
+  .overview-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-actions > :last-child {
+    grid-column: auto;
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+
+  .form-field.full-width {
+    grid-column: auto;
+  }
+
+  :host ::ng-deep .p-card .p-card-body {
+    padding: 17px;
+  }
+
+  :host ::ng-deep .p-card .p-card-title {
+    margin-bottom: 15px;
+    font-size: 14px;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .metric-card {
+    padding: 14px;
+
+    h3 {
+      font-size: 18px;
+    }
+  }
+
+  .form-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .form-actions > p-button {
+    width: 100%;
+  }
+
+  :host ::ng-deep .form-actions .p-button {
+    width: 100%;
+  }
+
+  :host ::ng-deep .p-datatable .p-datatable-thead > tr > th,
+  :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+    padding: 10px;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE — SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 420px) {
+  .drift-page {
+    padding: 14px 10px 22px;
+  }
+
+  .page-header h1 {
+    font-size: 21px;
+  }
+
+  .overview-grid,
+  .metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-card {
+    min-height: auto;
+  }
+
+  .panel-nav-button {
+    gap: 7px;
+    padding: 9px 11px;
+  }
+
+  .json-result {
+    padding: 11px;
+    font-size: 10px;
+  }
+
+  :host ::ng-deep .p-card .p-card-body {
+    padding: 14px;
+  }
+}
